@@ -33,15 +33,17 @@ export function EditorInterpretacao({ itens, aoMudar }: { itens: Interpretacao[]
             {it.faixas.map((f, k) => {
               const ultima = k === it.faixas.length - 1
               return (
-                <div key={k} className="grid grid-cols-[1fr_auto_1fr_auto] items-end gap-2">
-                  <CampoSelecao rotulo={`Faixa ${k + 1}`} valor={f.classe} opcoes={OPCOES_CLASSE} aoMudar={(v) => aoMudar(ii, (c) => (c.faixas[k].classe = v as Classe))} />
-                  <span className="pb-2 text-sm text-texto-suave">{f.min === null ? 'abaixo de' : `de ${f.min} até`}</span>
+                <div key={k} className="flex flex-wrap items-end gap-2">
+                  <CampoSelecao className="w-36" rotulo={`Faixa ${k + 1}`} valor={f.classe} opcoes={OPCOES_CLASSE} aoMudar={(v) => aoMudar(ii, (c) => (c.faixas[k].classe = v as Classe))} />
                   {ultima ? (
-                    <span className="pb-2 text-sm text-texto-suave">{it.faixas.length > 1 ? 'em diante' : 'qualquer valor'}</span>
+                    <span className="pb-2 text-sm text-texto-suave">{f.min === null ? 'qualquer valor' : `a partir de ${f.min}`}</span>
                   ) : (
-                    <CampoNumerico rotulo={<span className="sr-only">{`${it.nome}: fim da faixa ${k + 1}`}</span>} valor={f.max} aoMudar={(v) => aoMudar(ii, (c) => mudarCorte(c, k, v))} placeholder="?" />
+                    <>
+                      <span className="pb-2 text-sm text-texto-suave">{f.min === null ? 'abaixo de' : `de ${f.min} até abaixo de`}</span>
+                      <CampoNumerico className="w-24" rotulo={<span className="sr-only">{`${it.nome}: fim da faixa ${k + 1}`}</span>} valor={f.max} aoMudar={(v) => aoMudar(ii, (c) => mudarCorte(c, k, v))} placeholder="?" />
+                    </>
                   )}
-                  <Button variant="fantasma" tamanho="sm" aria-label={`Remover faixa ${k + 1} de ${it.nome}`} onClick={() => aoMudar(ii, (c) => removerFaixa(c, k))}>
+                  <Button variant="fantasma" tamanho="sm" className="mb-1" aria-label={`Remover faixa ${k + 1} de ${it.nome}`} onClick={() => aoMudar(ii, (c) => removerFaixa(c, k))}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>

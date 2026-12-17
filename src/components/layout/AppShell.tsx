@@ -1,8 +1,7 @@
-import { Building2, FlaskConical, Home, Menu, Package, Palette, Settings, ShieldCheck, Users } from 'lucide-react'
+import { Building2, FlaskConical, Home, Menu, Package, Palette, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
-import { usuarios } from '@/data/mock'
 import { cn } from '@/lib/utils'
 
 interface ItemMenu {
@@ -22,6 +21,7 @@ export function useItensMenu(): ItemMenu[] {
     { para: '/produtores', rotulo: 'Produtores', icone: Users, visivel: pode('ver', 'produtor'), mobile: true },
     { para: '/metodos', rotulo: 'Métodos', icone: FlaskConical, visivel: pode('ver', 'metodo'), mobile: true },
     { para: '/produtos', rotulo: 'Produtos', icone: Package, visivel: pode('ver', 'produto'), mobile: false },
+    { para: '/equipe', rotulo: 'Equipe', icone: UserCog, visivel: pode('ver', 'usuario'), mobile: false },
     { para: '/empresa', rotulo: 'Empresa', icone: Building2, visivel: pode('editar', 'empresa'), mobile: false },
     { para: '/admin', rotulo: 'Plataforma', icone: ShieldCheck, visivel: usuario.adminPlataforma, mobile: false },
     { para: '/design', rotulo: 'Componentes', icone: Palette, visivel: true, mobile: false },
@@ -30,7 +30,7 @@ export function useItensMenu(): ItemMenu[] {
 }
 
 export function AppShell() {
-  const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa } = useSessao()
+  const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa, usuarios } = useSessao()
   const visiveis = useItensMenu()
 
   return (
@@ -149,6 +149,7 @@ function SeletorSimulado(props: {
   trocarUsuario: (id: string) => void
   trocarEmpresa: (id: string) => void
 }) {
+  const { usuarios } = useSessao()
   return (
     <div className="m-3 flex flex-col gap-2 rounded-lg border border-dashed border-borda p-3 text-xs">
       <span className="flex items-center gap-1 font-medium text-texto-suave">

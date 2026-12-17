@@ -3,6 +3,7 @@ import { SessaoProvider } from '@/auth/sessao'
 import { AppShell, Mais } from '@/components/layout/AppShell'
 import { Admin, Empresa } from '@/pages/Admin'
 import { DesignSystem } from '@/pages/DesignSystem'
+import { Equipe } from '@/pages/Equipe'
 import { Inicio } from '@/pages/Inicio'
 import { MetodoDetalhe, Metodos } from '@/pages/Metodos'
 import { NovaAnalise } from '@/pages/NovaAnalise'
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="metodos/:metodoId" element={<MetodoDetalhe />} />
             <Route path="produtos" element={<Produtos />} />
             <Route path="empresa" element={<Empresa />} />
+            <Route path="equipe" element={<Equipe />} />
             <Route path="admin" element={<Admin />} />
             <Route path="mais" element={<Mais />} />
             <Route path="design" element={<DesignSystem />} />

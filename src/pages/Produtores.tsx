@@ -8,7 +8,6 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
-import { usuarios } from '@/data/mock'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { SAFRA_ATUAL } from '@/domain/safra'
@@ -88,7 +87,7 @@ export function EditarProdutor() {
 }
 
 function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }) {
-  const { empresa, usuario } = useSessao()
+  const { empresa, usuario, usuarios } = useSessao()
   const pode = usePode()
   const navegar = useNavigate()
   const [f, setF] = useState({ nome: inicial.nome, telefone: inicial.telefone ?? '', municipio: inicial.municipio, uf: inicial.uf, tecnicoId: inicial.tecnicoId })

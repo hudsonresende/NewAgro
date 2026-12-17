@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { usuarios } from '@/data/mock'
+import { aplicarConvite, membros, mudarVinculo, removerDaEmpresa, validarConvite } from './equipe'
+
+const id = () => 'novo'
+
+describe('convite', () => {
+  it('valida nome, e-mail e papel', () => {
+    expect(Object.keys(validarConvite({ nome: 'Al', email: 'x', papelId: '?' }, usuarios, 'e1')).sort()).toEqual(['email', 'nome', 'papelId'])
+  })
+  it('não convida quem já está na equipe', () => {
+    expect(validarConvite({ nome: 'Técnico A', email: 'TECNICO.A@newagro.test', papelId: 'tecnico' }, usuarios, 'e1').email).toBe('Técnico A já faz parte da equipe.')
+  })
+  it('e-mail novo cria usuário com o vínculo', () => {
+    const u = aplicarConvite({ nome: ' Nova Pessoa ', email: 'Nova@Teste.test', papelId: 'leitura' }, usuarios, 'e1', id)
+    expect(u).toEqual({ id: 'novo', nome: 'Nova Pessoa', email: 'nova@teste.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'leitura' }] })
+  })
+  it('e-mail de outra empresa só ganha o vínculo (Gestor D entra na e1)', () => {
+    const u = aplicarConvite({ nome: 'Gestor D', email: 'gestor.d@newagro.test', papelId: 'tecnico' }, usuarios, 'e1', id)
+    expect(u.id).toBe('u-coop')
+    expect(u.vinculos.map((v) => v.empresaId)).toEqual(['e2', 'e1'])
+  })
+})
+
+describe('mudar papel', () => {
+  const tecA = usuarios.find((u) => u.id === 'u-tec1')!
+  const admin = usuarios.find((u) => u.id === 'u-admin')!
+  const gestor = usuarios.find((u) => u.id === 'u-coop')!
+
+  it('técnico vira assistente que atende o Técnico B', () => {
+    const r = mudarVinculo(tecA, 'e1', 'assistente', ['u-tec2'], usuarios)
+    expect('usuario' in r && r.usuario.vinculos[0]).toEqual({ empresaId: 'e1', papelId: 'assistente', carteiraDe: ['u-tec2'] })
+  })
+  it('carteira só é guardada para assistente', () => {
+    const r = mudarVinculo(tecA, 'e1', 'leitura', ['u-tec2'], usuarios)
+    expect('usuario' in r && r.usuario.vinculos[0]).toEqual({ empresaId: 'e1', papelId: 'leitura' })
+  })
+  it('não deixa a empresa sem admin (e1 só tem o Admin da plataforma como admin)', () => {
+    expect(mudarVinculo(admin, 'e1', 'tecnico', undefined, usuarios)).toEqual({ erro: 'A empresa precisa ter pelo menos um admin.' })
+  })
+  it('com dois admins, um pode deixar de ser', () => {
+    // e2 tem Admin da plataforma e Gestor D como admins
+    expect('usuario' in mudarVinculo(gestor, 'e2', 'leitura', undefined, usuarios)).toBe(true)
+  })
+})
+
+describe('remover da empresa', () => {
+  it('ninguém remove a si mesmo', () => {
+    const tecA = usuarios.find((u) => u.id === 'u-tec1')!
+    expect(removerDaEmpresa(tecA, 'e1', 'u-tec1', usuarios)).toEqual({ erro: 'Você não pode remover a si mesmo.' })
+  })
+  it('técnico com produtores na carteira não sai antes de passar a carteira', () => {
+    const tecB = usuarios.find((u) => u.id === 'u-tec2')!
+    expect(removerDaEmpresa(tecB, 'e1', 'u-admin', usuarios, 1)).toEqual({ erro: 'Passe os 1 produtor(es) de Técnico B para outro técnico antes de remover.' })
+  })
+  it('remove só o vínculo daquela empresa', () => {
+    const admin = usuarios.find((u) => u.id === 'u-admin')!
+    const r = removerDaEmpresa(admin, 'e2', 'u-coop', usuarios)
+    expect('usuario' in r && r.usuario.vinculos.map((v) => v.empresaId)).toEqual(['e1'])
+  })
+  it('lista os membros da empresa', () => {
+    expect(membros(usuarios, 'e1').map((u) => u.id)).toEqual(['u-admin', 'u-tec1', 'u-tec2', 'u-assist'])
+  })
+})
