@@ -1,4 +1,4 @@
-import { FlaskConical, Plus } from 'lucide-react'
+import { FlaskConical, Plus, Sprout } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Permitido, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
@@ -15,6 +15,7 @@ export function Talhao() {
   const { empresa } = useSessao()
   const { dados: ctx } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id, talhaoId), [empresa.id, talhaoId])
+  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id, talhaoId), [empresa.id, talhaoId])
 
   if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
   const { talhao, produtor } = ctx
@@ -66,8 +67,17 @@ export function Talhao() {
               <CardContent>
                 <p className="mb-2 text-sm font-medium">Camada 0–20 cm: de onde sai cada número</p>
                 <MemoriaCalculo passos={d.passos} />
-                <div className="mt-3">
-                  <Badge variant="alerta">Recomendação: próxima etapa do protótipo</Badge>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Link to={`/talhoes/${talhao.id}/recomendacao?analise=${a.id}`} className={buttonVariants()}>
+                    <Sprout /> Ver recomendação
+                  </Link>
+                  {recomendacoes
+                    .filter((r) => r.analiseId === a.id)
+                    .map((r) => (
+                      <Link key={r.id} to={`/r/${r.id}`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                        Relatório de {new Date(r.criadoEm).toLocaleDateString('pt-BR')} {r.enviadoEm ? <Badge variant="bom">enviado</Badge> : <Badge variant="alerta">não enviado</Badge>}
+                      </Link>
+                    ))}
                 </div>
               </CardContent>
             </Card>

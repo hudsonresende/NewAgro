@@ -107,3 +107,21 @@ export interface Produto {
   garantias: Partial<Record<'N' | 'P2O5' | 'K2O' | 'Ca' | 'Mg' | 'S' | 'B' | 'Zn', number>>
   prnt?: number
 }
+
+/**
+ * Recomendação gerada e salva. Guarda a versão do método e os parâmetros usados:
+ * se o método mudar depois, a recomendação antiga continua igual (responsabilidade técnica).
+ */
+export interface Recomendacao {
+  id: Id
+  empresaId: Id
+  talhaoId: Id
+  analiseId: Id
+  metodoId: string
+  metodoVersao: string
+  parametros: import('@/engine/recomendacao').ParametrosRecomendacao
+  resultado: import('@/engine/recomendacao').ResultadoRecomendacao
+  criadoPor: Id
+  criadoEm: string
+  enviadoEm?: string
+}

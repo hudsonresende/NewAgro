@@ -66,4 +66,11 @@ export interface ConfigMetodo {
     fracaoDaNC: number
   }
   tabelas: TabelaDuasEntradas[]
+  parcelamento: {
+    /** % da dose anual em cada parcela (N e K₂O). */
+    percentuais: number[]
+    epoca: string
+    fonte: string
+    aConferir?: boolean
+  }
 }
