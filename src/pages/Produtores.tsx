@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronRight, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, FileText, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -189,16 +189,19 @@ export function ProdutorDetalhe() {
               <div className="flex items-center justify-between gap-2">
                 <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
                 <div className="flex flex-wrap justify-end gap-2">
-                  {talhoes.some((t) => t.fazendaId === f.id) && (
-                    <Permitido acao="criar" recurso="analise" alvo={alvo}>
-                      <Link to={`/fazendas/${f.id}/laudo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
-                        <FlaskConical /> Laudo da fazenda
-                      </Link>
-                    </Permitido>
-                  )}
+                  <Permitido acao="criar" recurso="analise" alvo={alvo}>
+                    <Link to={`/fazendas/${f.id}/laudo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                      <FlaskConical /> Laudo da fazenda
+                    </Link>
+                  </Permitido>
                   {analises.some((a) => a.safra === SAFRA_ATUAL && talhoes.some((t) => t.id === a.talhaoId && t.fazendaId === f.id)) && (
                     <Link to={`/fazendas/${f.id}/recomendacao`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
-                      <Layers /> Média da fazenda
+                      <Layers /> Recomendação da fazenda
+                    </Link>
+                  )}
+                  {recomendacoes.some((r) => r.resultado.safra === SAFRA_ATUAL && talhoes.some((t) => t.id === r.talhaoId && t.fazendaId === f.id)) && (
+                    <Link to={`/f/${f.id}?safra=${encodeURIComponent(SAFRA_ATUAL)}`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                      <FileText /> Relatório da fazenda
                     </Link>
                   )}
                   <Permitido acao="criar" recurso="talhao" alvo={alvo}>
@@ -220,7 +223,8 @@ export function ProdutorDetalhe() {
                       <div>
                         <p className="font-medium">{t.nome}</p>
                         <p className="text-sm text-texto-suave">
-                          {t.areaHa.toLocaleString('pt-BR')} ha · {t.especie === 'arabica' ? 'Arábica' : 'Conilon'} · plantio {t.anoPlantio}
+                          {t.areaHa.toLocaleString('pt-BR')} ha · {t.especie === 'arabica' ? 'Arábica' : 'Conilon'}
+                          {t.anoPlantio && ` · plantio ${t.anoPlantio}`}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-1">

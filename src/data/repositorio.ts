@@ -34,6 +34,11 @@ export interface Repositorio {
   listarRecomendacoes(empresaId: Id, talhaoId?: Id): Promise<Recomendacao[]>
   /** Acesso do produtor pelo link compartilhado (sem login no protótipo). */
   obterRecomendacaoPorLink(id: Id): Promise<{ recomendacao: Recomendacao; talhao: Talhao; produtor: Produtor; empresaNome: string; corMarca: string } | undefined>
+  /** Relatório da fazenda pelo link compartilhado: a recomendação mais recente de cada talhão na safra. */
+  obterRelatorioFazendaPorLink(
+    fazendaId: Id,
+    safra: string,
+  ): Promise<{ fazenda: Fazenda; produtor: Produtor; talhoes: Talhao[]; recomendacoes: Recomendacao[]; empresaNome: string; corMarca: string } | undefined>
   marcarEnviada(empresaId: Id, id: Id): Promise<void>
   salvarUsuario(u: Usuario): Promise<Usuario>
   listarOperacoes(empresaId: Id, produtorId: Id, safra?: string): Promise<OperacaoPlano[]>
@@ -183,6 +188,21 @@ export const repositorioMemoria: Repositorio = {
     const empresa = mock.empresas.find((e) => e.id === recomendacao.empresaId)
     if (!ctx || !empresa) return undefined
     return { recomendacao, talhao: ctx.talhao, produtor: ctx.produtor, empresaNome: empresa.marca.nomeExibicao, corMarca: empresa.marca.corPrimaria }
+  },
+  async obterRelatorioFazendaPorLink(fazendaId, safra) {
+    const fazenda = todos.fazendas().find((f) => f.id === fazendaId)
+    if (!fazenda) return undefined
+    const produtor = todos.produtores().find((p) => p.id === fazenda.produtorId && p.empresaId === fazenda.empresaId)
+    const empresa = mock.empresas.find((e) => e.id === fazenda.empresaId)
+    if (!produtor || !empresa) return undefined
+    const talhoes = daEmpresa(todos.talhoes(), fazenda.empresaId).filter((t) => t.fazendaId === fazenda.id)
+    const ultimas = new Map<string, Recomendacao>()
+    for (const r of daEmpresa(todos.recomendacoes(), fazenda.empresaId)) {
+      if (r.resultado.safra !== safra || !talhoes.some((t) => t.id === r.talhaoId)) continue
+      const atual = ultimas.get(r.talhaoId)
+      if (!atual || r.criadoEm > atual.criadoEm) ultimas.set(r.talhaoId, r)
+    }
+    return { fazenda, produtor, talhoes, recomendacoes: [...ultimas.values()], empresaNome: empresa.marca.nomeExibicao, corMarca: empresa.marca.corPrimaria }
   },
   async marcarEnviada(empresaId, id) {
     const r = daEmpresa(todos.recomendacoes(), empresaId).find((x) => x.id === id)

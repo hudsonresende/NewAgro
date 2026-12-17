@@ -14,6 +14,7 @@ import { PlanoSafra } from '@/pages/PlanoSafra'
 import { Produtos } from '@/pages/Produtos'
 import { LaudoPropriedade, RecomendacaoPropriedade } from '@/pages/Propriedade'
 import { Recomendacao } from '@/pages/Recomendacao'
+import { RelatorioFazenda } from '@/pages/RelatorioFazenda'
 import { RelatorioProdutor } from '@/pages/RelatorioProdutor'
 import { Talhao } from '@/pages/Talhao'
 
@@ -47,6 +48,7 @@ export default function App() {
           </Route>
           {/* Relatório do produtor: fora da casca do app, abre pelo link */}
           <Route path="r/:recomendacaoId" element={<RelatorioProdutor />} />
+          <Route path="f/:fazendaId" element={<RelatorioFazenda />} />
           <Route path="plano/:produtorId" element={<PlanoProdutor />} />
         </Routes>
       </BrowserRouter>

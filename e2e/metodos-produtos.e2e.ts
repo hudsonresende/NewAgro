@@ -59,6 +59,7 @@ test('admin cadastra produto de fósforo e ele converte a dose de P', async ({ p
 
   await page.goto('/talhoes/t1/recomendacao?analise=a1')
   await page.getByLabel(/Classe de P/).selectOption({ label: 'Baixo' })
+  await page.getByText('Converter em produto').click()
   await page.getByLabel('Produto para P₂O₅').selectOption({ label: 'Fosfatado de teste (20%)' })
   // 40 kg P₂O₅ ÷ 20% = 200 kg/ha
   await expect(page.getByRole('table').first().getByRole('row', { name: /Fósforo/ })).toContainText('200 kg/ha de Fosfatado de teste')

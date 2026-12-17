@@ -19,10 +19,12 @@ type CampoNumericoProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 
   unidade?: string
   valor: number | null
   aoMudar: (valor: number | null) => void
+  /** Rótulo só para leitor de tela (ex.: campo dentro de uma tabela, onde o cabeçalho já diz o que é). */
+  ocultarRotulo?: boolean
 }
 
 /** Campo numérico com rótulo e unidade. Abre teclado numérico no celular e aceita vírgula. */
-export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ...props }: CampoNumericoProps) {
+export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ocultarRotulo, ...props }: CampoNumericoProps) {
   const id = useId()
   // Guarda o texto digitado: "1," ainda não é número, mas não pode sumir enquanto a pessoa digita.
   const [texto, setTexto] = useState(valor === null ? '' : String(valor).replace('.', ','))
@@ -34,7 +36,7 @@ export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ...p
   }, [valor])
   return (
     <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
-      <span className="text-xs font-medium text-texto-suave">
+      <span className={ocultarRotulo ? 'sr-only' : 'text-xs font-medium text-texto-suave'}>
         {rotulo} {unidade && <span className="font-normal">({unidade})</span>}
       </span>
       <Input

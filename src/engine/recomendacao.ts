@@ -65,8 +65,9 @@ export interface ProdutoAplicado {
   nome: string
   kgHa: number
   kgTotal: number
-  gPlanta: number
-  parcelas?: { percentual: number; kgHa: number; gPlanta: number }[]
+  /** null = talhão sem espaçamento (sem plantas por hectare). */
+  gPlanta: number | null
+  parcelas?: { percentual: number; kgHa: number; gPlanta: number | null }[]
 }
 
 export interface ItemRecomendacao {
@@ -87,7 +88,8 @@ export interface ResultadoRecomendacao {
   metodoId: string
   metodoVersao: string
   metodoNome: string
-  plantasPorHa: number
+  /** null = talhão sem espaçamento informado. */
+  plantasPorHa: number | null
   /** Área do talhão quando a recomendação foi gerada (ha). */
   areaHa?: number
   /** V% alvo do método usado (para o gráfico do relatório). */
@@ -110,7 +112,8 @@ const FATOR_P: Record<ModoAplicacaoCalcario, keyof ConfigMetodo['calagem']['fato
 
 const arred = (v: number, casas = 2) => Math.round(v * 10 ** casas) / 10 ** casas
 
-export function plantasPorHectare(t: Talhao): number {
+export function plantasPorHectare(t: Talhao): number | null {
+  if (!t.espacamentoEntreLinhasM || !t.espacamentoEntrePlantasM) return null
   return Math.round(10000 / (t.espacamentoEntreLinhasM * t.espacamentoEntrePlantasM))
 }
 
@@ -458,15 +461,17 @@ export function gerarRecomendacao(
       // Micronutrientes têm doses pequenas: produto com 1 casa decimal.
       const casas = o.dose < 10 ? 1 : 0
       const kgHa = arred(o.dose / (garantia / 100), casas)
-      const gPlanta = arred((kgHa * 1000) / plantas, 1)
+      const gPlanta = plantas ? arred((kgHa * 1000) / plantas, 1) : null
       passos.push({
         id: `produto-${o.id}`,
         titulo: `Quanto de ${prodInfo.nome}`,
-        formula: `kg/ha de produto = dose ÷ ${garantia}% · g/planta = kg/ha × 1000 ÷ plantas/ha`,
-        entradas: { dose: o.dose, [`garantia (%)`]: garantia, 'plantas/ha': plantas },
+        formula: plantas ? `kg/ha de produto = dose ÷ ${garantia}% · g/planta = kg/ha × 1000 ÷ plantas/ha` : `kg/ha de produto = dose ÷ ${garantia}%`,
+        entradas: plantas ? { dose: o.dose, [`garantia (%)`]: garantia, 'plantas/ha': plantas } : { dose: o.dose, [`garantia (%)`]: garantia },
         resultado: kgHa,
         unidade: 'kg/ha de produto',
-        explicacao: `${prodInfo.nome} tem ${garantia}% de ${NOME_GARANTIA[o.garantia!]}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare, ou ${gPlanta} g por planta no ano.`,
+        explicacao:
+          `${prodInfo.nome} tem ${garantia}% de ${NOME_GARANTIA[o.garantia!]}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare` +
+          (gPlanta === null ? '. Sem o espaçamento do talhão, não dá para calcular a dose por planta.' : `, ou ${gPlanta} g por planta no ano.`),
       })
       const parc = metodo.parcelamento
       produto = {
@@ -475,7 +480,7 @@ export function gerarRecomendacao(
         kgHa,
         kgTotal: arred(kgHa * talhao.areaHa, casas),
         gPlanta,
-        parcelas: o.parcelar === false || !parc ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
+        parcelas: o.parcelar === false || !parc ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: gPlanta === null ? null : arred((gPlanta * pc) / 100, 1) })),
       }
     }
     return {
@@ -483,7 +488,14 @@ export function gerarRecomendacao(
       titulo: o.titulo,
       dose: o.dose,
       unidade: o.unidade,
-      resumo: o.dose === null ? o.semDado : produto ? `${o.dose.toLocaleString('pt-BR')} kg/ha no ano: ${produto.gPlanta.toLocaleString('pt-BR')} g de ${produto.nome} por planta.` : `${o.dose.toLocaleString('pt-BR')} kg/ha no ano.`,
+      resumo:
+        o.dose === null
+          ? o.semDado
+          : produto
+            ? produto.gPlanta === null
+              ? `${o.dose.toLocaleString('pt-BR')} kg/ha no ano: ${produto.kgHa.toLocaleString('pt-BR')} kg/ha de ${produto.nome}.`
+              : `${o.dose.toLocaleString('pt-BR')} kg/ha no ano: ${produto.gPlanta.toLocaleString('pt-BR')} g de ${produto.nome} por planta.`
+            : `${o.dose.toLocaleString('pt-BR')} kg/ha no ano.`,
       passos,
       aConferir: o.tabelaAConferir,
       observacao: o.observacao,
