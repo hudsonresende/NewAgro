@@ -126,9 +126,53 @@ export interface Produto {
   /** null = produto padrão da plataforma, visível para todas as empresas. */
   empresaId: Id | null
   nome: string
-  tipo: 'adubo' | 'corretivo' | 'gesso'
+  /** insumo = defensivo, foliar, adjuvante, biológico etc. (usado no plano da safra). */
+  tipo: 'adubo' | 'corretivo' | 'gesso' | 'insumo'
   garantias: Partial<Record<'N' | 'P2O5' | 'K2O' | 'Ca' | 'Mg' | 'S' | 'B' | 'Cu' | 'Mn' | 'Zn', number>>
   prnt?: number
+  /** Classe do insumo, como na aba Estoque da planilha (Fungicida, Inseticida, Fert. Foliar...). */
+  classe?: string
+  ingredienteAtivo?: string
+  /** Unidade de compra e de dose (dose em unidade/ha). Ausente = kg. */
+  unidade?: 'kg' | 'L'
+  /** Sigla da formulação (SC, WG, EC...): define a ordem de mistura no tanque. */
+  formulacao?: string
+  /** Dose usual por hectare, sugerida ao planejar (o técnico pode mudar). */
+  dosePadraoHa?: number
+  /** Preço médio em R$ por unidade (kg ou L). */
+  precoUnitario?: number
+}
+
+/** Operação planejada na safra (uma linha de operação da planilha de planejamento, com vários produtos). */
+export interface OperacaoPlano {
+  id: Id
+  empresaId: Id
+  produtorId: Id
+  safra: string
+  /** Ex.: Pós colheita, Pré florada, Pulverização. */
+  nome: string
+  /** AAAA-MM-DD */
+  dataSugerida: string
+  talhaoIds: Id[]
+  /** % da área dos talhões que recebe a operação (0–100). */
+  percentualArea: number
+  itens: { produtoId: Id; doseHa: number }[]
+  /** Data em que foi aplicada; ausente = só planejada. */
+  aplicadaEm?: string
+  criadoPor: Id
+  criadoEm: string
+}
+
+/** Entrada de produto no estoque do produtor (compra ou saldo inicial). */
+export interface EntradaEstoque {
+  id: Id
+  empresaId: Id
+  produtorId: Id
+  produtoId: Id
+  quantidade: number
+  /** AAAA-MM-DD */
+  data: string
+  criadoPor: Id
 }
 
 /**

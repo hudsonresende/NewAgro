@@ -26,6 +26,15 @@ describe('pode()', () => {
     expect(pode(ctx('assistente'), 'criar', 'analise', { tecnicoId: 'u1' })).toBe(true)
   })
 
+  it('plano da safra: técnico monta na própria carteira; assistente só vê o plano e lança entrada no estoque', () => {
+    expect(pode(ctx('tecnico'), 'criar', 'plano', { empresaId: 'e1', tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('tecnico'), 'criar', 'plano', { empresaId: 'e1', tecnicoId: 'u2' })).toBe(false)
+    expect(pode(ctx('assistente'), 'ver', 'plano', { tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('assistente'), 'criar', 'plano', { tecnicoId: 'u1' })).toBe(false)
+    expect(pode(ctx('assistente'), 'criar', 'estoque', { tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('leitura'), 'editar', 'plano', { empresaId: 'e1' })).toBe(false)
+  })
+
   it('ninguém acessa dado de outra empresa, exceto admin da plataforma', () => {
     expect(pode(ctx('admin-empresa'), 'ver', 'produtor', { empresaId: 'e2' })).toBe(false)
     expect(pode(ctx('leitura', true), 'ver', 'produtor', { empresaId: 'e2' })).toBe(true)
