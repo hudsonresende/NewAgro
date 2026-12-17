@@ -13,6 +13,8 @@ import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import type { Fazenda, Produtor } from '@/domain/types'
+import { TotalSafra } from '@/components/TotalSafra'
+import { totalDaFazenda } from '@/engine/totalFazenda'
 
 const FASE: Record<string, string> = { plantio: 'Plantio', formacao: 'Formação', producao: 'Produção' }
 
@@ -148,6 +150,7 @@ export function ProdutorDetalhe() {
   const { dados: fazendas = [] } = useConsulta(() => repositorio.listarFazendas(empresa.id, produtorId), [empresa.id, produtorId, versao])
   const { dados: talhoes = [] } = useConsulta(() => repositorio.listarTalhoes(empresa.id), [empresa.id, versao])
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id), [empresa.id])
+  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id), [empresa.id])
 
   if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
@@ -210,6 +213,13 @@ export function ProdutorDetalhe() {
                     </Link>
                   )
                 })}
+              <TotalSafra
+                total={totalDaFazenda(
+                  talhoes.filter((t) => t.fazendaId === f.id),
+                  recomendacoes,
+                  SAFRA_ATUAL,
+                )}
+              />
             </CardContent>
           </Card>
         ))}

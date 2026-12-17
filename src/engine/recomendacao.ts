@@ -58,6 +58,8 @@ export interface ResultadoRecomendacao {
   metodoVersao: string
   metodoNome: string
   plantasPorHa: number
+  /** Área do talhão quando a recomendação foi gerada (ha). */
+  areaHa?: number
   /** V% alvo do método usado (para o gráfico do relatório). */
   v2Alvo: number
   safra: string
@@ -279,7 +281,7 @@ export function gerarRecomendacao(
     }),
   )
 
-  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, v2Alvo: v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
+  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, areaHa: talhao.areaHa, v2Alvo: v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
 
   function itemNutriente(o: {
     id: Nutriente
