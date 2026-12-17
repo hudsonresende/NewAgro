@@ -1,37 +1,141 @@
-import { ChevronRight, MapPin } from 'lucide-react'
-import { Link, useParams } from 'react-router'
-import { usePode, useSessao } from '@/auth/sessao'
+import { Check, ChevronRight, MapPin, Pencil, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Permitido, usePode, useSessao } from '@/auth/sessao'
+import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
+import { SAFRA_ATUAL } from '@/domain/safra'
+import type { Fazenda, Produtor } from '@/domain/types'
+import { TotalSafra } from '@/components/TotalSafra'
+import { totalDaFazenda } from '@/engine/totalFazenda'
 
 const FASE: Record<string, string> = { plantio: 'Plantio', formacao: 'Formação', producao: 'Produção' }
 
 export function Produtores() {
   const { empresa } = useSessao()
   const pode = usePode()
+  const [busca, setBusca] = useState('')
   const { dados = [], carregando } = useConsulta(() => repositorio.listarProdutores(empresa.id), [empresa.id])
-  const visiveis = dados.filter((p) => pode('ver', 'produtor', { empresaId: p.empresaId, tecnicoId: p.tecnicoId }))
+  const visiveis = dados
+    .filter((p) => pode('ver', 'produtor', { empresaId: p.empresaId, tecnicoId: p.tecnicoId }))
+    .filter((p) => !busca || `${p.nome} ${p.municipio}`.toLowerCase().includes(busca.toLowerCase()))
 
   return (
     <>
-      <PageHeader titulo="Produtores" descricao="Sua carteira de produtores" />
-      {!carregando && visiveis.length === 0 && <EmptyState titulo="Nenhum produtor visível" descricao="Seu papel não dá acesso a produtores desta empresa." />}
-      <Card className="divide-y divide-borda">
-        {visiveis.map((p) => (
-          <Link key={p.id} to={`/produtores/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
-            <div>
-              <p className="font-medium">{p.nome}</p>
-              <p className="flex items-center gap-1 text-sm text-texto-suave">
-                <MapPin className="size-3" /> {p.municipio}/{p.uf}
-              </p>
-            </div>
-            <ChevronRight className="size-4 text-texto-suave" />
-          </Link>
-        ))}
+      <PageHeader
+        titulo="Produtores"
+        descricao="Sua carteira de produtores"
+        acoes={
+          <Permitido acao="criar" recurso="produtor">
+            <Link to="/produtores/novo" className={buttonVariants()}>
+              <Plus /> Novo produtor
+            </Link>
+          </Permitido>
+        }
+      />
+      <Input className="mb-3" placeholder="Filtrar por nome ou município" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Filtrar produtores" />
+      {!carregando && visiveis.length === 0 && <EmptyState titulo="Nenhum produtor encontrado" descricao="Confira o filtro ou cadastre um novo produtor." />}
+      {visiveis.length > 0 && (
+        <Card className="divide-y divide-borda">
+          {visiveis.map((p) => (
+            <Link key={p.id} to={`/produtores/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
+              <div>
+                <p className="font-medium">{p.nome}</p>
+                <p className="flex items-center gap-1 text-sm text-texto-suave">
+                  <MapPin className="size-3" /> {p.municipio}/{p.uf}
+                </p>
+              </div>
+              <ChevronRight className="size-4 text-texto-suave" />
+            </Link>
+          ))}
+        </Card>
+      )}
+    </>
+  )
+}
+
+export function validarProdutor(f: { nome: string; municipio: string; uf: string }): Record<string, string> {
+  const e: Record<string, string> = {}
+  if (f.nome.trim().length < 3) e.nome = 'Informe o nome (mínimo 3 letras).'
+  if (!f.municipio.trim()) e.municipio = 'Informe o município.'
+  if (!/^[A-Za-z]{2}$/.test(f.uf.trim())) e.uf = 'Use a sigla com 2 letras (ex.: MG).'
+  return e
+}
+
+export function NovoProdutor() {
+  const { empresa, usuario } = useSessao()
+  const pode = usePode()
+  if (!pode('criar', 'produtor')) return <EmptyState titulo="Sem permissão para cadastrar produtores" />
+  return <FormProdutor titulo="Novo produtor" inicial={{ id: crypto.randomUUID(), empresaId: empresa.id, nome: '', municipio: '', uf: '', tecnicoId: usuario.id }} />
+}
+
+export function EditarProdutor() {
+  const { produtorId = '' } = useParams()
+  const { empresa } = useSessao()
+  const pode = usePode()
+  const { dados: produtor, carregando } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
+  if (carregando) return null
+  if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
+  if (!pode('editar', 'produtor', { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este produtor" />
+  return <FormProdutor key={produtor.id} titulo="Editar produtor" inicial={produtor} />
+}
+
+function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }) {
+  const { empresa, usuario, usuarios } = useSessao()
+  const pode = usePode()
+  const navegar = useNavigate()
+  const [f, setF] = useState({ nome: inicial.nome, telefone: inicial.telefone ?? '', municipio: inicial.municipio, uf: inicial.uf, tecnicoId: inicial.tecnicoId })
+  const [erros, setErros] = useState<Record<string, string>>({})
+  // Quem tem escopo de empresa escolhe o técnico responsável; o técnico cadastra na própria carteira.
+  const escolheTecnico = pode('criar', 'produtor', { empresaId: empresa.id, tecnicoId: '__outro__' })
+  const tecnicos = usuarios.filter((u) => u.vinculos.some((v) => v.empresaId === empresa.id && v.papelId === 'tecnico'))
+  const opcoesTecnico = [usuario, ...tecnicos.filter((t) => t.id !== usuario.id)]
+
+  async function salvar() {
+    const e = validarProdutor(f)
+    setErros(e)
+    if (Object.keys(e).length) return
+    await repositorio.salvarProdutor({
+      ...inicial,
+      nome: f.nome.trim(),
+      telefone: f.telefone.trim() || undefined,
+      municipio: f.municipio.trim(),
+      uf: f.uf.trim().toUpperCase(),
+      tecnicoId: escolheTecnico ? f.tecnicoId : inicial.tecnicoId,
+    })
+    navegar(`/produtores/${inicial.id}`)
+  }
+
+  return (
+    <>
+      <PageHeader titulo={titulo} />
+      <Card>
+        <CardContent className="grid gap-3 pt-4 md:grid-cols-2">
+          <CampoTexto rotulo="Nome" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />
+          <CampoTexto rotulo="Telefone (WhatsApp)" valor={f.telefone} aoMudar={(v) => setF({ ...f, telefone: v })} inputMode="tel" />
+          <CampoTexto rotulo="Município" valor={f.municipio} aoMudar={(v) => setF({ ...f, municipio: v })} erro={erros.municipio} />
+          <CampoTexto rotulo="UF" valor={f.uf} aoMudar={(v) => setF({ ...f, uf: v })} erro={erros.uf} maxLength={2} />
+          {escolheTecnico && (
+            <CampoSelecao
+              rotulo="Técnico responsável"
+              valor={f.tecnicoId}
+              opcoes={(opcoesTecnico.some((t) => t.id === f.tecnicoId) ? opcoesTecnico : [...opcoesTecnico, ...usuarios.filter((u) => u.id === f.tecnicoId)]).map((t) => [t.id, t.nome] as [string, string])}
+              aoMudar={(v) => setF({ ...f, tecnicoId: v })}
+            />
+          )}
+        </CardContent>
       </Card>
+      <BarraAcoes>
+        <Button tamanho="lg" onClick={salvar}>
+          Salvar produtor
+        </Button>
+      </BarraAcoes>
     </>
   )
 }
@@ -39,43 +143,153 @@ export function Produtores() {
 export function ProdutorDetalhe() {
   const { produtorId = '' } = useParams()
   const { empresa } = useSessao()
-  const { dados: produtor } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
-  const { dados: fazendas = [] } = useConsulta(() => repositorio.listarFazendas(empresa.id, produtorId), [empresa.id, produtorId])
-  const { dados: talhoes = [] } = useConsulta(() => repositorio.listarTalhoes(empresa.id), [empresa.id])
+  const [versao, setVersao] = useState(0)
+  const [novaFazenda, setNovaFazenda] = useState('')
+  const { dados: produtor, carregando } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
+  const { dados: fazendas = [] } = useConsulta(() => repositorio.listarFazendas(empresa.id, produtorId), [empresa.id, produtorId, versao])
+  const { dados: talhoes = [] } = useConsulta(() => repositorio.listarTalhoes(empresa.id), [empresa.id, versao])
+  const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id), [empresa.id])
+  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id), [empresa.id])
 
+  if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
+  const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
+
+  async function criarFazenda() {
+    if (novaFazenda.trim().length < 2) return
+    await repositorio.salvarFazenda({ id: crypto.randomUUID(), empresaId: empresa.id, produtorId, nome: novaFazenda.trim() })
+    setNovaFazenda('')
+    setVersao(versao + 1)
+  }
 
   return (
     <>
-      <PageHeader titulo={produtor.nome} descricao={`${produtor.municipio}/${produtor.uf}`} />
+      <PageHeader
+        titulo={produtor.nome}
+        descricao={`${produtor.municipio}/${produtor.uf}${produtor.telefone ? ` · ${produtor.telefone}` : ''}`}
+        acoes={
+          <Permitido acao="editar" recurso="produtor" alvo={alvo}>
+            <Link to={`/produtores/${produtor.id}/editar`} className={buttonVariants({ variant: 'secundario' })}>
+              <Pencil /> Editar
+            </Link>
+          </Permitido>
+        }
+      />
       <div className="flex flex-col gap-4">
+        {fazendas.length === 0 && <EmptyState titulo="Nenhuma fazenda cadastrada" descricao="Cadastre a primeira fazenda abaixo." />}
         {fazendas.map((f) => (
           <Card key={f.id}>
             <CardHeader>
-              <CardTitle>{f.nome}</CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
+                <Permitido acao="criar" recurso="talhao" alvo={alvo}>
+                  <Link to={`/fazendas/${f.id}/talhoes/novo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                    <Plus /> Talhão
+                  </Link>
+                </Permitido>
+              </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
+              {talhoes.filter((t) => t.fazendaId === f.id).length === 0 && <p className="text-sm text-texto-suave">Nenhum talhão nesta fazenda.</p>}
               {talhoes
                 .filter((t) => t.fazendaId === f.id)
-                .map((t) => (
-                  <Link key={t.id} to={`/talhoes/${t.id}`} className="flex items-center justify-between rounded-lg border border-borda px-3 py-2 hover:bg-marca-50">
-                    <div>
-                      <p className="font-medium">{t.nome}</p>
-                      <p className="text-sm text-texto-suave">
-                        {t.areaHa.toLocaleString('pt-BR')} ha · {t.especie === 'arabica' ? 'Arábica' : 'Conilon'} · plantio {t.anoPlantio}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge>{FASE[t.fase]}</Badge>
-                      {t.irrigado && <Badge variant="alto">Irrigado</Badge>}
-                      <ChevronRight className="size-4 text-texto-suave" />
-                    </div>
-                  </Link>
-                ))}
+                .map((t) => {
+                  const temAnalise = analises.some((a) => a.talhaoId === t.id && a.safra === SAFRA_ATUAL)
+                  return (
+                    <Link key={t.id} to={`/talhoes/${t.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 hover:bg-marca-50">
+                      <div>
+                        <p className="font-medium">{t.nome}</p>
+                        <p className="text-sm text-texto-suave">
+                          {t.areaHa.toLocaleString('pt-BR')} ha · {t.especie === 'arabica' ? 'Arábica' : 'Conilon'} · plantio {t.anoPlantio}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        <Badge>{FASE[t.fase]}</Badge>
+                        {t.irrigado && <Badge variant="alto">Irrigado</Badge>}
+                        {!temAnalise && <Badge variant="alerta">sem análise {SAFRA_ATUAL}</Badge>}
+                        <ChevronRight className="size-4 text-texto-suave" />
+                      </div>
+                    </Link>
+                  )
+                })}
+              <TotalSafra
+                total={totalDaFazenda(
+                  talhoes.filter((t) => t.fazendaId === f.id),
+                  recomendacoes,
+                  SAFRA_ATUAL,
+                )}
+              />
             </CardContent>
           </Card>
         ))}
+
+        <Permitido acao="criar" recurso="fazenda" alvo={alvo}>
+          <Card>
+            <CardContent className="flex flex-col gap-2 pt-4 sm:flex-row sm:items-end">
+              <CampoTexto
+                className="flex-1"
+                rotulo="Nova fazenda"
+                placeholder="Nome da fazenda ou sítio"
+                valor={novaFazenda}
+                aoMudar={setNovaFazenda}
+                onKeyDown={(e) => e.key === 'Enter' && criarFazenda()}
+              />
+              <Button variant="secundario" onClick={criarFazenda} disabled={novaFazenda.trim().length < 2}>
+                <Plus /> Adicionar fazenda
+              </Button>
+            </CardContent>
+          </Card>
+        </Permitido>
       </div>
     </>
+  )
+}
+
+function NomeFazenda({ fazenda, alvo, aoSalvar }: { fazenda: Fazenda; alvo: { empresaId: string; tecnicoId: string }; aoSalvar: () => void }) {
+  const pode = usePode()
+  const [editando, setEditando] = useState(false)
+  const [nome, setNome] = useState(fazenda.nome)
+  if (!editando)
+    return (
+      <div className="flex items-center gap-1">
+        <CardTitle>{fazenda.nome}</CardTitle>
+        {pode('editar', 'fazenda', alvo) && (
+          <Button variant="fantasma" tamanho="sm" aria-label={`Renomear ${fazenda.nome}`} onClick={() => setEditando(true)}>
+            <Pencil className="size-4" />
+          </Button>
+        )}
+      </div>
+    )
+  async function salvar() {
+    if (nome.trim().length < 2) return
+    await repositorio.salvarFazenda({ ...fazenda, nome: nome.trim() })
+    setEditando(false)
+    aoSalvar()
+  }
+  return (
+    <form
+      className="flex flex-1 items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void salvar()
+      }}
+    >
+      <Input aria-label="Nome da fazenda" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus className="h-9" />
+      <Button type="submit" variant="secundario" tamanho="sm" aria-label="Salvar nome da fazenda">
+        <Check className="size-4" />
+      </Button>
+      <Button
+        type="button"
+        variant="fantasma"
+        tamanho="sm"
+        aria-label="Cancelar"
+        onClick={() => {
+          setNome(fazenda.nome)
+          setEditando(false)
+        }}
+      >
+        <X className="size-4" />
+      </Button>
+    </form>
   )
 }

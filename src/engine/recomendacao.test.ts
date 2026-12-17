@@ -56,3 +56,14 @@ describe('gerarRecomendacao (5ª Aproximação)', () => {
     expect(item(r80, 'calagem').dose!).toBeGreaterThan(item(r, 'calagem').dose!)
   })
 })
+
+describe('fósforo com produto cadastrado', () => {
+  it('converte P₂O₅ em produto e aplica de uma vez (sem parcelas)', () => {
+    const produtoTeste = { id: 'pr-p-teste', empresaId: 'e1', nome: 'Fosfatado de teste', tipo: 'adubo' as const, garantias: { P2O5: 20 } }
+    const r = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, produtoP: 'pr-p-teste' }, [...produtos, produtoTeste])
+    const p = item(r, 'P2O5')
+    expect(p.dose).toBe(40)
+    expect(p.produto?.kgHa).toBe(200) // 40 ÷ 20%
+    expect(p.produto?.parcelas).toBeUndefined()
+  })
+})

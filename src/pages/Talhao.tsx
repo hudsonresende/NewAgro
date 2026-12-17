@@ -1,4 +1,4 @@
-import { FlaskConical, Plus, Sprout } from 'lucide-react'
+import { FlaskConical, Pencil, Plus, Sprout } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Permitido, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
@@ -32,11 +32,18 @@ export function Talhao() {
           </Link>
         }
         acoes={
-          <Permitido acao="criar" recurso="analise" alvo={alvo}>
-            <Link to={`/talhoes/${talhao.id}/analise/nova`} className={buttonVariants({ tamanho: 'lg' })}>
-              <Plus /> Nova análise
-            </Link>
-          </Permitido>
+          <>
+            <Permitido acao="editar" recurso="talhao" alvo={alvo}>
+              <Link to={`/talhoes/${talhao.id}/editar`} className={buttonVariants({ variant: 'secundario', tamanho: 'lg' })}>
+                <Pencil /> Editar
+              </Link>
+            </Permitido>
+            <Permitido acao="criar" recurso="analise" alvo={alvo}>
+              <Link to={`/talhoes/${talhao.id}/analise/nova`} className={buttonVariants({ tamanho: 'lg' })}>
+                <Plus /> Nova análise
+              </Link>
+            </Permitido>
+          </>
         }
       />
 

@@ -1,0 +1,13 @@
+# Publicação do protótipo no Netlify (dados fictícios, sem backend).
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA: todas as rotas abrem o index.html (ex.: link do relatório /r/:id)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

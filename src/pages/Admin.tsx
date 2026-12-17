@@ -4,11 +4,11 @@ import { PAPEIS_PADRAO, ACOES, RECURSOS } from '@/auth/permissions'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
-import { empresas, usuarios } from '@/data/mock'
+import { empresas } from '@/data/mock'
 
 /** Área administrativa da plataforma (Hudson e Salmo). */
 export function Admin() {
-  const { usuario } = useSessao()
+  const { usuario, usuarios } = useSessao()
   if (!usuario.adminPlataforma) return <Navigate to="/" replace />
   return (
     <>

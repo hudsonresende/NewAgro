@@ -55,3 +55,61 @@ export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ...p
     </label>
   )
 }
+
+type CampoTextoProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  rotulo: ReactNode
+  valor: string
+  aoMudar: (valor: string) => void
+  erro?: string
+}
+
+/** Campo de texto com rótulo e mensagem de erro. */
+export function CampoTexto({ rotulo, valor, aoMudar, erro, className, ...props }: CampoTextoProps) {
+  const id = useId()
+  return (
+    <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
+      <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
+      <Input id={id} value={valor} onChange={(e) => aoMudar(e.target.value)} aria-invalid={!!erro} className={erro ? 'border-classe-muito-baixo' : undefined} {...props} />
+      {erro && <span className="text-xs text-classe-muito-baixo">{erro}</span>}
+    </label>
+  )
+}
+
+/** Lista de opções com rótulo. opcoes = [valor, texto][] */
+export function CampoSelecao({
+  rotulo,
+  valor,
+  opcoes,
+  aoMudar,
+  className,
+}: {
+  rotulo: ReactNode
+  valor: string
+  opcoes: [string, string][]
+  aoMudar: (v: string) => void
+  className?: string
+}) {
+  const id = useId()
+  return (
+    <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
+      <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
+      <select id={id} className="h-10 rounded-lg border border-borda bg-superficie px-2 text-sm" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        {opcoes.map(([v, r]) => (
+          <option key={v} value={v}>
+            {r}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Caixa de marcar com rótulo. */
+export function CampoMarcar({ rotulo, marcado, aoMudar }: { rotulo: ReactNode; marcado: boolean; aoMudar: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" className="size-4 accent-marca-600" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} />
+      {rotulo}
+    </label>
+  )
+}

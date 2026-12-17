@@ -2,6 +2,7 @@ import { ArrowLeft, ChevronDown, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { usePode } from '@/auth/sessao'
+import { ClassesSolo } from '@/components/ClassesSolo'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -87,12 +88,18 @@ export function RelatorioProdutor() {
                 explicacao="Quanto da “caixa d’água” do solo está cheia de nutrientes bons. A meta é chegar na linha."
               />
               <Barra rotulo="Saturação por alumínio (m%)" atual={r.derivados0a20.m} explicacao="Alumínio atrapalha a raiz. Quanto menor, melhor." ruim />
+              {r.interpretacao?.some((i) => i.classe) && (
+                <div>
+                  <p className="mb-2 text-sm font-medium">Nutrientes</p>
+                  <ClassesSolo itens={r.interpretacao.filter((i) => i.classe)} compacto />
+                </div>
+              )}
             </CardContent>
           </Card>
         </section>
 
         <footer className="text-xs text-texto-suave">
-          Método: 5ª Aproximação – MG ({rec.metodoVersao}). Gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
+          Método: {r.metodoNome ?? rec.metodoId} ({rec.metodoVersao}). Gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
           {rec.enviadoEm && ` · enviado em ${new Date(rec.enviadoEm).toLocaleDateString('pt-BR')}`}. Protótipo com dados fictícios.
         </footer>
       </main>

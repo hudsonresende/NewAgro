@@ -8,7 +8,10 @@ import { CampoNumerico, Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import type { CamadaSolo } from '@/domain/types'
+import { ClassesSolo } from '@/components/ClassesSolo'
 import { calcularDerivados } from '@/engine/derivados'
+import { interpretarSolo } from '@/engine/interpretacao'
+import { quintaAproximacaoMG } from '@/engine/metodos/quinta-aproximacao-mg'
 import { formatarNumero } from '@/lib/utils'
 
 const vazia: CamadaSolo = { pH: null, P: null, Prem: null, K: null, Ca: null, Mg: null, Al: null, HAl: null, MO: null, argila: null }
@@ -58,7 +61,7 @@ export function NovaAnalise() {
         <Input value={safra} onChange={(e) => setSafra(e.target.value)} />
       </label>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Camada titulo="Camada 0–20 cm" valor={c1} aoMudar={setC1} />
+        <Camada titulo="Camada 0–20 cm" valor={c1} aoMudar={setC1} interpretar />
         <Camada titulo="Camada 20–40 cm" valor={c2} aoMudar={setC2} />
       </div>
       <BarraAcoes info="Os índices são recalculados a cada valor digitado.">
@@ -70,10 +73,10 @@ export function NovaAnalise() {
   )
 }
 
-function Camada({ titulo, valor, aoMudar }: { titulo: string; valor: CamadaSolo; aoMudar: (c: CamadaSolo) => void }) {
+function Camada({ titulo, valor, aoMudar, interpretar }: { titulo: string; valor: CamadaSolo; aoMudar: (c: CamadaSolo) => void; interpretar?: boolean }) {
   const d = calcularDerivados(valor)
   return (
-    <Card>
+    <Card role="group" aria-label={titulo}>
       <CardHeader>
         <CardTitle>{titulo}</CardTitle>
       </CardHeader>
@@ -89,6 +92,12 @@ function Camada({ titulo, valor, aoMudar }: { titulo: string; valor: CamadaSolo;
           <Indice rotulo="V%" valor={d.V} casas={1} />
           <Indice rotulo="m%" valor={d.m} casas={1} />
         </div>
+        {/* Interpretação pelas faixas do método padrão; a recomendação usa o método escolhido. */}
+        {interpretar && (
+          <div className="mt-3">
+            <ClassesSolo itens={interpretarSolo(quintaAproximacaoMG, valor)} compacto />
+          </div>
+        )}
       </CardContent>
     </Card>
   )

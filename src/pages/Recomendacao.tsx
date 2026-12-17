@@ -2,16 +2,16 @@ import { ChevronDown, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
+import { ClassesSolo } from '@/components/ClassesSolo'
 import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { AConferir } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CampoNumerico } from '@/components/ui/input'
+import { CampoNumerico, CampoSelecao } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
-import { quintaAproximacaoMG } from '@/engine/metodos/quinta-aproximacao-mg'
 import { gerarRecomendacao, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
 import { formatarNumero } from '@/lib/utils'
 
@@ -28,6 +28,8 @@ export function Recomendacao() {
   const { dados: ctx } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
   const { dados: analise } = useConsulta(() => repositorio.obterAnalise(empresa.id, analiseId), [empresa.id, analiseId])
   const { dados: produtos = [] } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id])
+  const { dados: metodos = [] } = useConsulta(() => repositorio.listarMetodos(empresa.id), [empresa.id])
+  const [metodoId, setMetodoId] = useState('quinta-aproximacao-mg')
 
   const [params, setParams] = useState<ParametrosRecomendacao>({
     prnt: 100,
@@ -36,15 +38,17 @@ export function Recomendacao() {
     classeP: null,
     produtoN: 'pr-ureia',
     produtoK: 'pr-kcl',
+    produtoP: null,
   })
 
-  const metodo = quintaAproximacaoMG
+  const metodo = metodos.find((m) => m.id === metodoId) ?? metodos[0]
   const resultado = useMemo(
-    () => (ctx && analise ? gerarRecomendacao(metodo, analise, ctx.talhao, params, produtos) : undefined),
+    () => (ctx && analise && metodo ? gerarRecomendacao(metodo, analise, ctx.talhao, params, produtos) : undefined),
     [ctx, analise, params, produtos, metodo],
   )
 
-  if (!ctx || !analise || !resultado) return <EmptyState titulo="Carregando…" />
+  if (!ctx || !analise || !resultado || !metodo) return <EmptyState titulo="Carregando…" />
+  const comGarantia = (g: 'N' | 'P2O5' | 'K2O') => produtos.filter((p) => p.garantias[g]).map((p) => [p.id, `${p.nome} (${p.garantias[g]}%)`] as [string, string])
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
 
   async function gerarRelatorio() {
@@ -92,6 +96,24 @@ export function Recomendacao() {
             opcoes={[['', 'Escolher…'], ...CLASSES_P.map((c, i) => [String(i), c] as [string, string])]}
             aoMudar={(v) => setParams({ ...params, classeP: v === '' ? null : Number(v) })}
           />
+          <Seletor rotulo="Método" valor={metodo.id} opcoes={metodos.map((m) => [m.id, m.nome] as [string, string])} aoMudar={setMetodoId} />
+          <Seletor rotulo="Produto para N" valor={params.produtoN} opcoes={comGarantia('N')} aoMudar={(v) => setParams({ ...params, produtoN: v })} />
+          <Seletor
+            rotulo="Produto para P₂O₅"
+            valor={params.produtoP ?? ''}
+            opcoes={[['', 'Sem produto (só a dose)'], ...comGarantia('P2O5')]}
+            aoMudar={(v) => setParams({ ...params, produtoP: v || null })}
+          />
+          <Seletor rotulo="Produto para K₂O" valor={params.produtoK} opcoes={comGarantia('K2O')} aoMudar={(v) => setParams({ ...params, produtoK: v })} />
+        </CardContent>
+      </Card>
+
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle>Como está o solo (0–20 cm)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ClassesSolo itens={resultado.interpretacao} />
         </CardContent>
       </Card>
 
@@ -131,7 +153,7 @@ export function Recomendacao() {
           </table>
           <p className="mt-2 text-xs text-texto-suave">
             {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha · parcelamento de N e K:{' '}
-            {metodo.parcelamento.percentuais.join('% + ')}% ({metodo.parcelamento.epoca}) <AConferir motivo={metodo.parcelamento.fonte} />
+            {metodo.parcelamento.percentuais.join('% + ')}% ({metodo.parcelamento.epoca}) {metodo.parcelamento.aConferir && <AConferir motivo={metodo.parcelamento.fonte} />}
           </p>
         </CardContent>
       </Card>
@@ -180,17 +202,6 @@ function CartaoItem({ item }: { item: ItemRecomendacao }) {
   )
 }
 
-function Seletor({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: string; opcoes: [string, string][]; aoMudar: (v: string) => void }) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
-      <select className="h-10 rounded-lg border border-borda bg-superficie px-2 text-sm" value={valor} onChange={(e) => aoMudar(e.target.value)}>
-        {opcoes.map(([v, r]) => (
-          <option key={v} value={v}>
-            {r}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
+function Seletor(props: { rotulo: string; valor: string; opcoes: [string, string][]; aoMudar: (v: string) => void }) {
+  return <CampoSelecao {...props} />
 }
