@@ -158,6 +158,7 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
               ['plantio', 'Plantio'],
               ['formacao', 'Formação'],
               ['producao', 'Produção'],
+              ['esqueletada', 'Esqueletada'],
             ]}
             aoMudar={(v) => setF({ ...f, fase: v as Fase })}
           />

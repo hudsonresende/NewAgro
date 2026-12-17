@@ -11,19 +11,12 @@ import { MODELOS_LAUDO, modeloLaudo, naUnidadeDoLaudo, paraInterno, type Digitad
 import { SAFRA_ATUAL } from '@/domain/safra'
 import type { CamadaSolo } from '@/domain/types'
 import { ClassesSolo } from '@/components/ClassesSolo'
+import { SaturacaoCTC } from '@/components/SaturacaoCTC'
 import { calcularDerivados } from '@/engine/derivados'
 import { interpretarSolo } from '@/engine/interpretacao'
 import { quintaAproximacaoMG } from '@/engine/metodos/quinta-aproximacao-mg'
+import { lembrarModelo, modeloSalvo } from '@/lib/preferencias'
 import { formatarNumero } from '@/lib/utils'
-
-const CHAVE_MODELO = 'newagro:modeloLaudo'
-const modeloSalvo = () => {
-  try {
-    return globalThis.localStorage?.getItem(CHAVE_MODELO) ?? undefined
-  } catch {
-    return undefined
-  }
-}
 
 export function NovaAnalise() {
   const { talhaoId = '' } = useParams()
@@ -42,11 +35,7 @@ export function NovaAnalise() {
     setModeloId(id)
     setD1({})
     setD2({})
-    try {
-      globalThis.localStorage?.setItem(CHAVE_MODELO, id)
-    } catch {
-      /* sem localStorage */
-    }
+    lembrarModelo(id)
   }
 
   async function salvar() {
@@ -136,6 +125,9 @@ function Camada({
           SB e T em {modelo.unidadeIndices}
           {modelo.hSeparado && ' · H+Al = H + Al'}
         </p>
+        <div className="mt-3">
+          <SaturacaoCTC derivados={d} />
+        </div>
         {/* Interpretação pelas faixas do método padrão; a recomendação usa o método escolhido. */}
         {interpretar && modelo.extratorP === 'mehlich1' && (
           <div className="mt-3">

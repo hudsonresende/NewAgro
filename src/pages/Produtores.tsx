@@ -1,4 +1,4 @@
-import { Check, ChevronRight, MapPin, Pencil, Plus, X } from 'lucide-react'
+import { Check, ChevronRight, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -11,11 +11,10 @@ import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { SAFRA_ATUAL } from '@/domain/safra'
-import type { Fazenda, Produtor } from '@/domain/types'
+import { ROTULO_FASE, type Fazenda, type Produtor } from '@/domain/types'
 import { TotalSafra } from '@/components/TotalSafra'
 import { totalDaFazenda } from '@/engine/totalFazenda'
 
-const FASE: Record<string, string> = { plantio: 'Plantio', formacao: 'Formação', producao: 'Produção' }
 
 export function Produtores() {
   const { empresa } = useSessao()
@@ -182,11 +181,25 @@ export function ProdutorDetalhe() {
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
-                <Permitido acao="criar" recurso="talhao" alvo={alvo}>
-                  <Link to={`/fazendas/${f.id}/talhoes/novo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
-                    <Plus /> Talhão
-                  </Link>
-                </Permitido>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {talhoes.some((t) => t.fazendaId === f.id) && (
+                    <Permitido acao="criar" recurso="analise" alvo={alvo}>
+                      <Link to={`/fazendas/${f.id}/laudo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                        <FlaskConical /> Laudo da fazenda
+                      </Link>
+                    </Permitido>
+                  )}
+                  {analises.some((a) => a.safra === SAFRA_ATUAL && talhoes.some((t) => t.id === a.talhaoId && t.fazendaId === f.id)) && (
+                    <Link to={`/fazendas/${f.id}/recomendacao`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                      <Layers /> Média da fazenda
+                    </Link>
+                  )}
+                  <Permitido acao="criar" recurso="talhao" alvo={alvo}>
+                    <Link to={`/fazendas/${f.id}/talhoes/novo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                      <Plus /> Talhão
+                    </Link>
+                  </Permitido>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
@@ -204,7 +217,7 @@ export function ProdutorDetalhe() {
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-1">
-                        <Badge>{FASE[t.fase]}</Badge>
+                        <Badge>{ROTULO_FASE[t.fase]}</Badge>
                         {t.irrigado && <Badge variant="alto">Irrigado</Badge>}
                         {!temAnalise && <Badge variant="alerta">sem análise {SAFRA_ATUAL}</Badge>}
                         <ChevronRight className="size-4 text-texto-suave" />

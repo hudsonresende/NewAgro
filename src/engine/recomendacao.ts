@@ -27,11 +27,27 @@ export interface ParametrosRecomendacao {
   produtoK: string
   /** Produto para o fósforo; null = só a dose do nutriente. */
   produtoP?: string | null
+  /** Produto para cada micronutriente (B, Cu, Mn, Zn); ausente ou null = só a dose. */
+  produtosMicro?: Partial<Record<Micronutriente, string | null>>
   /** Produção esperada nesta safra (sc/ha). Ausente = a do cadastro do talhão; null = não informada. */
   produtividade?: number | null
 }
 
+/** Valores iniciais da tela de recomendação. */
+export const PARAMETROS_INICIAIS: ParametrosRecomendacao = {
+  prnt: 100,
+  modoCalcario: 'superficie',
+  nFoliar: null,
+  classeP: null,
+  produtoN: 'pr-ureia',
+  produtoK: 'pr-kcl',
+  produtoP: null,
+}
+
 export type Nutriente = 'calagem' | 'gessagem' | NutrienteBalanco
+export type Micronutriente = 'B' | 'Cu' | 'Mn' | 'Zn'
+export type Garantia = 'N' | 'P2O5' | 'K2O' | Micronutriente
+const NOME_GARANTIA: Record<Garantia, string> = { N: 'N', K2O: 'K₂O', P2O5: 'P₂O₅', B: 'B', Cu: 'Cu', Mn: 'Mn', Zn: 'Zn' }
 
 /** V% alvo do método para a CTC da análise. */
 export function v2DoMetodo(calagem: ConfigMetodo['calagem'], T: number | null): { v2: number | null; faixa?: FaixaV2 } {
@@ -80,6 +96,8 @@ export interface ResultadoRecomendacao {
   /** Classes do solo (0–20 cm) pelas faixas do método. */
   interpretacao: ResultadoInterpretacao[]
   itens: ItemRecomendacao[]
+  /** Presente quando a dose veio da média das amostras da propriedade. */
+  media?: { amostras: number; talhoes: string[] }
   derivados0a20: ReturnType<typeof calcularDerivados>
   derivados20a40: ReturnType<typeof calcularDerivados>
 }
@@ -215,6 +233,10 @@ export function gerarRecomendacao(
   const prod = params.produtividade !== undefined ? params.produtividade : talhao.produtividadeEsperadaScHa
   const balanco = (n: NutrienteBalanco) => metodo.balancos?.find((b) => b.nutriente === n)
   const emProducao = talhao.fase === 'producao' && prod !== null
+  const semTabela =
+    talhao.fase === 'esqueletada'
+      ? 'Doses para lavoura esqueletada ainda não cadastradas neste método (a conferir com o Salmo).'
+      : 'Doses para lavoura em formação ainda não cadastradas neste método.'
 
   // 3. Nitrogênio
   const regraN = balanco('N')
@@ -230,7 +252,7 @@ export function gerarRecomendacao(
         dose: doseN,
         unidade: 'kg N/ha/ano',
         semDado: !emProducao
-          ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
+          ? semTabela
           : params.nFoliar === null
             ? 'Informe o N da análise foliar. Qual coluna usar sem análise foliar está a conferir com o Salmo.'
             : 'Valores fora das faixas da tabela.',
@@ -268,7 +290,7 @@ export function gerarRecomendacao(
         titulo: 'Fósforo (P₂O₅)',
         dose: doseP,
         unidade: 'kg P₂O₅/ha/ano',
-        semDado: !emProducao ? 'Doses para lavoura em formação ainda não cadastradas neste método.' : 'Escolha a classe de P do solo (as faixas por argila/P-rem ainda não estão cadastradas).',
+        semDado: !emProducao ? semTabela : 'Escolha a classe de P do solo (as faixas por argila/P-rem ainda não estão cadastradas).',
         passo: tabP && {
           id: 'tabela-p',
           titulo: tabP.titulo,
@@ -306,7 +328,7 @@ export function gerarRecomendacao(
         dose: doseK,
         unidade: 'kg K₂O/ha/ano',
         semDado: !emProducao
-          ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
+          ? semTabela
           : consK
             ? `A tabela já encontra a faixa (${consK.rotuloLinha} sc/ha, K ${consK.rotuloColuna} mg/dm³), mas os números de K₂O ainda não foram conferidos na fonte.`
             : 'Faltam dados para consultar a tabela.',
@@ -332,13 +354,13 @@ export function gerarRecomendacao(
   // 6. Micronutrientes (só pela regra de balanço)
   for (const n of ['B', 'Cu', 'Mn', 'Zn'] as const) {
     const r = balanco(n)
-    if (r) itens.push(itemBalanco(r))
+    if (r) itens.push(itemBalanco(r, params.produtosMicro?.[n] ?? undefined, n, false))
   }
 
   return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, areaHa: talhao.areaHa, v2Alvo: v2 ?? metodo.calagem.v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
 
   /** dose = max(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação) */
-  function itemBalanco(r: RegraBalanco, produtoId?: string, garantia?: 'N' | 'K2O' | 'P2O5', parcelar = true): ItemRecomendacao {
+  function itemBalanco(r: RegraBalanco, produtoId?: string, garantia?: Garantia, parcelar = true): ItemRecomendacao {
     const passos: Passo[] = []
     let parteSolo: number | null = 0
     let faltando: string | null = null
@@ -422,7 +444,7 @@ export function gerarRecomendacao(
     passo?: Passo
     passos?: Passo[]
     produtoId?: string
-    garantia?: 'N' | 'K2O' | 'P2O5'
+    garantia?: Garantia
     /** false = aplicar de uma vez (ex.: fósforo). */
     parcelar?: boolean
     tabelaAConferir: boolean
@@ -433,7 +455,9 @@ export function gerarRecomendacao(
     const prodInfo = produtos.find((x) => x.id === o.produtoId)
     const garantia = o.garantia && prodInfo?.garantias[o.garantia]
     if (o.dose !== null && prodInfo && garantia) {
-      const kgHa = arred(o.dose / (garantia / 100), 0)
+      // Micronutrientes têm doses pequenas: produto com 1 casa decimal.
+      const casas = o.dose < 10 ? 1 : 0
+      const kgHa = arred(o.dose / (garantia / 100), casas)
       const gPlanta = arred((kgHa * 1000) / plantas, 1)
       passos.push({
         id: `produto-${o.id}`,
@@ -442,14 +466,14 @@ export function gerarRecomendacao(
         entradas: { dose: o.dose, [`garantia (%)`]: garantia, 'plantas/ha': plantas },
         resultado: kgHa,
         unidade: 'kg/ha de produto',
-        explicacao: `${prodInfo.nome} tem ${garantia}% de ${{ N: 'N', K2O: 'K₂O', P2O5: 'P₂O₅' }[o.garantia!]}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare, ou ${gPlanta} g por planta no ano.`,
+        explicacao: `${prodInfo.nome} tem ${garantia}% de ${NOME_GARANTIA[o.garantia!]}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare, ou ${gPlanta} g por planta no ano.`,
       })
       const parc = metodo.parcelamento
       produto = {
         produtoId: prodInfo.id,
         nome: prodInfo.nome,
         kgHa,
-        kgTotal: arred(kgHa * talhao.areaHa, 0),
+        kgTotal: arred(kgHa * talhao.areaHa, casas),
         gPlanta,
         parcelas: o.parcelar === false || !parc ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
       }

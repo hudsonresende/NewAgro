@@ -67,3 +67,15 @@ describe('fósforo com produto cadastrado', () => {
     expect(p.produto?.parcelas).toBeUndefined()
   })
 })
+
+describe('talhão esqueletado', () => {
+  it('o método por tabelas não inventa dose: N, P e K ficam a conferir com o Salmo', () => {
+    const r = gerarRecomendacao(quintaAproximacaoMG, analise, { ...talhao, fase: 'esqueletada' }, params, produtos)
+    for (const id of ['N', 'P2O5', 'K2O']) {
+      expect(item(r, id).dose).toBeNull()
+      expect(item(r, id).resumo).toContain('esqueletada')
+    }
+    // calcário não depende da fase
+    expect(item(r, 'calagem').dose).toBeCloseTo(0.68, 2)
+  })
+})

@@ -13,6 +13,12 @@ export interface Derivados {
   V: number | null
   m: number | null
   passos: Passo[]
+  /** Participação de cada cátion na CTC a pH 7 (T), em %. */
+  saturacao: Record<'K' | 'Ca' | 'Mg' | 'Al' | 'H', number | null>
+  /** Relações entre bases (adimensionais, na mesma unidade). */
+  relacoes: Record<'CaMg' | 'CaK' | 'MgK', number | null>
+  /** Memória de cálculo da saturação na CTC e das relações. */
+  passosCTC: Passo[]
 }
 
 /** Calcula SB, CTC (T e t), V% e m% de uma camada, com memória de cálculo. */
@@ -85,5 +91,27 @@ export function calcularDerivados(c: CamadaSolo): Derivados {
     explicacao: 'Mostra quanto alumínio tóxico há em relação às bases. Alumínio alto prejudica a raiz.',
   })
 
-  return { SB, T, t, V, m, passos }
+  // Saturação de cada cátion na CTC e relações entre bases (como a planilha do Salmo mostra).
+  const H = algumNulo(c.HAl, c.Al) ? null : Math.max(0, c.HAl! - c.Al!)
+  const pct = (x: number | null) => (x === null || T === null || T === 0 ? null : (100 * x) / T)
+  const razao = (a: number | null, b: number | null) => (a === null || b === null || b === 0 ? null : a / b)
+  const saturacao = { K: pct(kCmolc), Ca: pct(c.Ca), Mg: pct(c.Mg), Al: pct(c.Al), H: pct(H) }
+  const relacoes = { CaMg: razao(c.Ca, c.Mg), CaK: razao(c.Ca, kCmolc), MgK: razao(c.Mg, kCmolc) }
+  const NOME: Record<string, string> = { K: 'potássio', Ca: 'cálcio', Mg: 'magnésio', Al: 'alumínio', H: 'hidrogênio' }
+  const passosCTC: Passo[] = (Object.keys(saturacao) as (keyof typeof saturacao)[]).map((k) => ({
+    id: `sat-${k}`,
+    titulo: `${k} na CTC`,
+    formula: k === 'H' ? 'H na CTC = 100 × (H+Al − Al) ÷ T' : `${k} na CTC = 100 × ${k} ÷ T`,
+    entradas: { [k === 'H' ? 'H' : k]: k === 'K' ? kCmolc : k === 'H' ? H : c[k], T },
+    resultado: saturacao[k],
+    unidade: '%',
+    explicacao: `Quanto da "caixa d’água" (CTC) está ocupado pelo ${NOME[k]}.`,
+  }))
+  passosCTC.push(
+    { id: 'rel-CaMg', titulo: 'Relação Ca/Mg', formula: 'Ca ÷ Mg', entradas: { Ca: c.Ca, Mg: c.Mg }, resultado: relacoes.CaMg, unidade: '', explicacao: 'Equilíbrio entre cálcio e magnésio no solo.' },
+    { id: 'rel-CaK', titulo: 'Relação Ca/K', formula: 'Ca ÷ K', entradas: { Ca: c.Ca, K: kCmolc }, resultado: relacoes.CaK, unidade: '', explicacao: 'Equilíbrio entre cálcio e potássio no solo.' },
+    { id: 'rel-MgK', titulo: 'Relação Mg/K', formula: 'Mg ÷ K', entradas: { Mg: c.Mg, K: kCmolc }, resultado: relacoes.MgK, unidade: '', explicacao: 'Equilíbrio entre magnésio e potássio no solo.' },
+  )
+
+  return { SB, T, t, V, m, passos, saturacao, relacoes, passosCTC }
 }
