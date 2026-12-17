@@ -1,0 +1,30 @@
+import { cva, type VariantProps } from 'class-variance-authority'
+import type { ButtonHTMLAttributes } from 'react'
+import { cn } from '@/lib/utils'
+
+export const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-600 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4',
+  {
+    variants: {
+      variant: {
+        primario: 'bg-marca-600 text-white hover:bg-marca-700',
+        secundario: 'border border-borda bg-superficie text-texto hover:bg-marca-50',
+        fantasma: 'text-texto hover:bg-marca-50',
+        perigo: 'bg-classe-muito-baixo text-white hover:opacity-90',
+      },
+      tamanho: {
+        sm: 'h-8 px-3 text-sm',
+        md: 'h-10 px-4 text-sm',
+        lg: 'h-12 px-5 text-base',
+        icone: 'size-10',
+      },
+    },
+    defaultVariants: { variant: 'primario', tamanho: 'md' },
+  },
+)
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>
+
+export function Button({ className, variant, tamanho, ...props }: ButtonProps) {
+  return <button className={cn(buttonVariants({ variant, tamanho }), className)} {...props} />
+}

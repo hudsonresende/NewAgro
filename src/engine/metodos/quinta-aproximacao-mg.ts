@@ -1,0 +1,137 @@
+/**
+ * 5ª Aproximação – MG (Guimarães et al., 1999), café arábica.
+ *
+ * REGRA DO PROJETO: só entram números com fonte (ver conhecimento/agro-salmo-contexto.md, seção 7).
+ * O que ainda não foi conferido fica como null / aConferir: true e aparece assim na tela.
+ */
+import type { ConfigMetodo } from '../tipos'
+
+const FONTE_N = 'Guimarães et al. (1999), 5ª Aproximação MG – tabela de N para arábica em produção'
+const FONTE_P = 'Manual do Café, Emater-MG – P₂O₅ para café em produção'
+
+export const quintaAproximacaoMG: ConfigMetodo = {
+  id: 'quinta-aproximacao-mg',
+  nome: '5ª Aproximação – MG',
+  versao: '1999',
+  regiao: 'Minas Gerais',
+  especies: ['arabica'],
+  fonte: 'Comissão de Fertilidade do Solo do Estado de Minas Gerais, 1999',
+  oficial: true,
+  calagem: {
+    metodo: 'saturacao-bases',
+    // V% alvo de 60% (alguns autores usam 50%): confirmar com o Salmo.
+    v2: 60,
+    fatorP: { superficie: 0.5, incorporado20cm: 1.0, incorporado30cm: 1.5 },
+  },
+  gessagem: {
+    gatilhos: { caMax: 0.4, alMin: 0.5, mMin: 30 },
+    fracaoDaNC: 0.25,
+  },
+  tabelas: [
+    {
+      id: 'n-producao',
+      titulo: 'Nitrogênio – lavoura em produção',
+      unidade: 'kg N/ha/ano',
+      linhas: {
+        variavel: 'Produtividade esperada (sc/ha)',
+        faixas: [
+          { rotulo: '< 20', min: null, max: 20 },
+          { rotulo: '20–30', min: 20, max: 30 },
+          { rotulo: '30–40', min: 30, max: 40 },
+          { rotulo: '40–50', min: 40, max: 50 },
+          { rotulo: '50–60', min: 50, max: 60 },
+          { rotulo: '> 60', min: 60, max: null },
+        ],
+      },
+      colunas: {
+        variavel: 'N na folha (g/kg)',
+        faixas: [
+          { rotulo: '< 25', min: null, max: 25.5 },
+          { rotulo: '26–30', min: 25.5, max: 30.5 },
+          { rotulo: '31–35', min: 30.5, max: 35.5 },
+        ],
+      },
+      valores: [
+        [200, 140, 80],
+        [250, 175, 110],
+        [300, 220, 140],
+        [350, 260, 170],
+        [400, 300, 200],
+        [450, 340, 230],
+      ],
+      fonte: FONTE_N,
+      observacao:
+        'Os limites exatos entre faixas (ex.: 25 a 26 g/kg na folha) e qual coluna usar sem análise foliar estão a conferir com o Salmo.',
+      aConferir: true,
+    },
+    {
+      id: 'p-producao',
+      titulo: 'Fósforo – lavoura em produção',
+      unidade: 'kg P₂O₅/ha/ano',
+      linhas: {
+        variavel: 'Produtividade esperada (sc/ha)',
+        faixas: [
+          { rotulo: '< 20', min: null, max: 20 },
+          { rotulo: '21–30', min: 20, max: 30 },
+          { rotulo: '31–40', min: 30, max: 40 },
+          { rotulo: '41–50', min: 40, max: 50 },
+          { rotulo: '51–60', min: 50, max: 60 },
+          { rotulo: '> 60', min: 60, max: null },
+        ],
+      },
+      colunas: {
+        // A classe de P depende de argila ou P-rem; as faixas de classificação ainda serão cadastradas.
+        variavel: 'Classe de P no solo (índice: 0 muito baixo … 4 muito bom)',
+        faixas: [
+          { rotulo: 'Muito baixo', min: 0, max: 1 },
+          { rotulo: 'Baixo', min: 1, max: 2 },
+          { rotulo: 'Médio', min: 2, max: 3 },
+          { rotulo: 'Bom', min: 3, max: 4 },
+          { rotulo: 'Muito bom', min: 4, max: 5 },
+        ],
+      },
+      valores: [
+        [30, 20, 10, 0, 0],
+        [40, 30, 20, 0, 0],
+        [50, 40, 25, 0, 0],
+        [60, 50, 30, 15, 0],
+        [70, 55, 35, 18, 0],
+        [80, 60, 40, 20, 0],
+      ],
+      fonte: FONTE_P,
+      observacao: 'Faixas de classificação de P por argila/P-rem ainda não cadastradas.',
+      aConferir: true,
+    },
+    {
+      id: 'k2o-producao',
+      titulo: 'Potássio – lavoura em produção',
+      unidade: 'kg K₂O/ha/ano',
+      linhas: {
+        variavel: 'Produtividade esperada (sc/ha)',
+        faixas: [
+          { rotulo: '< 20', min: null, max: 20 },
+          { rotulo: '20–30', min: 20, max: 30 },
+          { rotulo: '30–40', min: 30, max: 40 },
+          { rotulo: '40–50', min: 40, max: 50 },
+          { rotulo: '50–60', min: 50, max: 60 },
+          { rotulo: '> 60', min: 60, max: null },
+        ],
+      },
+      colunas: {
+        variavel: 'K no solo (mg/dm³)',
+        faixas: [
+          { rotulo: '< 60', min: null, max: 60 },
+          { rotulo: '60–120', min: 60, max: 120 },
+          { rotulo: '120–200', min: 120, max: 200 },
+          { rotulo: '> 200', min: 200, max: null },
+        ],
+      },
+      // Números ainda NÃO conferidos no livro ou na planilha do Salmo.
+      valores: Array.from({ length: 6 }, () => [null, null, null, null]),
+      fonte: 'Guimarães et al. (1999) – a conferir',
+      aConferir: true,
+    },
+  ],
+}
+
+export const METODOS_OFICIAIS: ConfigMetodo[] = [quintaAproximacaoMG]

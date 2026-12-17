@@ -1,0 +1,32 @@
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { SessaoProvider } from '@/auth/sessao'
+import { AppShell } from '@/components/layout/AppShell'
+import { Admin, Empresa } from '@/pages/Admin'
+import { DesignSystem } from '@/pages/DesignSystem'
+import { Inicio } from '@/pages/Inicio'
+import { Metodos } from '@/pages/Metodos'
+import { NovaAnalise } from '@/pages/NovaAnalise'
+import { ProdutorDetalhe, Produtores } from '@/pages/Produtores'
+import { Talhao } from '@/pages/Talhao'
+
+export default function App() {
+  return (
+    <SessaoProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<Inicio />} />
+            <Route path="produtores" element={<Produtores />} />
+            <Route path="produtores/:produtorId" element={<ProdutorDetalhe />} />
+            <Route path="talhoes/:talhaoId" element={<Talhao />} />
+            <Route path="talhoes/:talhaoId/analise/nova" element={<NovaAnalise />} />
+            <Route path="metodos" element={<Metodos />} />
+            <Route path="empresa" element={<Empresa />} />
+            <Route path="admin" element={<Admin />} />
+            <Route path="design" element={<DesignSystem />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </SessaoProvider>
+  )
+}

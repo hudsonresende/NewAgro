@@ -1,0 +1,24 @@
+# NewAgro – instruções para o Claude Code
+
+Plataforma de recomendação de adubação de café. Técnico é o usuário principal; o produtor recebe um relatório didático que mostra de onde sai cada número. Todo o produto, o código de domínio e os textos são em **português**.
+
+Contexto de negócio completo: `conhecimento/agro-salmo-contexto.md` (arquivos do projeto). Plano do protótipo: https://claude.ai/artifact/C8bVtiYr9DucxALzkP1yM3
+
+## Regras do projeto
+- **Nunca invente números agronômicos.** Só entram valores com fonte. O que falta fica `null` / `aConferir: true` e aparece na tela com o selo `<AConferir />`.
+- **Tudo configurável:** o motor de cálculo (`src/engine`) é código fixo; métodos (5ª Aproximação, planilha do Salmo…) são configuração (`ConfigMetodo`).
+- **Memória de cálculo é saída de primeira classe:** toda etapa do motor devolve `Passo` (fórmula, entradas, resultado, explicação, fonte).
+- **Multiempresa desde o início:** todo dado de negócio tem `empresaId`; o repositório sempre filtra pela empresa atual.
+- **Permissões:** toda tela e botão consulta `pode()` / `usePode()` / `<Permitido>` (`src/auth`). Papéis são dados, não `if` espalhado.
+- **Máximo de informação, mínimo de cliques.** Mobile first; o layout muda por largura (barra inferior no celular, menu lateral no PC).
+- **Design system:** cores, raios e fontes só por tokens em `src/index.css`; componentes reaproveitáveis em `src/components/ui`. Nada de cor fixa nas telas.
+- Fora do MVP (não desenvolver sem pedido): custo de produção, manejo de pragas por talhão.
+
+## Estrutura
+- `src/domain` tipos do domínio · `src/auth` permissões e sessão (simulada no protótipo)
+- `src/data` repositório (hoje memória + `mock.ts` com dados fictícios; depois backend real)
+- `src/engine` motor de cálculo + `metodos/` (configurações)
+- `src/components/ui` design system · `src/components/layout` casca do app · `src/pages` telas
+
+## Comandos
+- `npm run dev` · `npm run build` · `npm test` · `npm run lint`

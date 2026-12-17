@@ -1,0 +1,69 @@
+/**
+ * Tipos do motor de cálculo.
+ *
+ * O motor é código fixo; o MÉTODO (5ª Aproximação, planilha do Salmo, ...) é configuração.
+ * Cada etapa do cálculo devolve um Passo com entrada, regra e resultado: é a "memória de cálculo",
+ * que vira a tela "de onde sai cada número" para técnico e produtor.
+ */
+
+export interface Passo {
+  id: string
+  titulo: string
+  /** Fórmula legível, ex.: "SB = Ca + Mg + K/391" */
+  formula: string
+  entradas: Record<string, number | null>
+  resultado: number | null
+  unidade: string
+  /** Texto simples para o produtor. */
+  explicacao: string
+  /** Fonte da regra ou do número (livro, tabela, página). */
+  fonte?: string
+  /** true quando algum número da regra ainda precisa ser conferido na fonte. */
+  aConferir?: boolean
+}
+
+/** Faixa numérica de um eixo de tabela. min inclusivo, max exclusivo; null = sem limite. */
+export interface Faixa {
+  rotulo: string
+  min: number | null
+  max: number | null
+}
+
+/** Tabela genérica de duas entradas (linhas × colunas), usada para N, P, K, micros, formação... */
+export interface TabelaDuasEntradas {
+  id: string
+  titulo: string
+  unidade: string
+  linhas: { variavel: string; faixas: Faixa[] }
+  colunas: { variavel: string; faixas: Faixa[] }
+  /** valores[linha][coluna]; null = a conferir. */
+  valores: (number | null)[][]
+  fonte: string
+  observacao?: string
+  aConferir?: boolean
+}
+
+export interface ConfigMetodo {
+  id: string
+  nome: string
+  versao: string
+  regiao: string
+  especies: ('arabica' | 'conilon')[]
+  fonte: string
+  /** Métodos oficiais vêm da plataforma e não podem ser editados, só copiados. */
+  oficial: boolean
+  calagem: {
+    metodo: 'saturacao-bases'
+    /** V% desejado */
+    v2: number
+    /** fator p por modo de aplicação */
+    fatorP: { superficie: number; incorporado20cm: number; incorporado30cm: number }
+  }
+  gessagem: {
+    /** Gatilhos na camada 20–40 cm (qualquer um dispara). */
+    gatilhos: { caMax: number; alMin: number; mMin: number }
+    /** Dose como fração da necessidade de calagem. */
+    fracaoDaNC: number
+  }
+  tabelas: TabelaDuasEntradas[]
+}
