@@ -46,8 +46,11 @@ test('admin dá ao assistente a carteira do Técnico B e ele passa a ver os prod
 test('regras da equipe: não fica sem admin e técnico com carteira não sai', async ({ page, isMobile }) => {
   await entrarComo(page, 'Admin da plataforma')
   await abrirEquipe(page, isMobile)
+  // e1 tem dois admins (Salmo e Admin da plataforma): o primeiro pode deixar de ser, o último não
   await page.getByRole('group', { name: 'Admin da plataforma' }).getByLabel('Papel de Admin da plataforma').selectOption({ label: 'Técnico' })
-  await expect(page.getByRole('group', { name: 'Admin da plataforma' }).getByRole('alert')).toHaveText('A empresa precisa ter pelo menos um admin.')
+  await expect(page.getByLabel('Papel de Admin da plataforma')).toHaveValue('tecnico')
+  await page.getByRole('group', { name: 'Salmo' }).getByLabel('Papel de Salmo').selectOption({ label: 'Técnico' })
+  await expect(page.getByRole('group', { name: 'Salmo' }).getByRole('alert')).toHaveText('A empresa precisa ter pelo menos um admin.')
 
   await page.getByRole('button', { name: 'Remover Técnico B da equipe' }).click()
   await expect(page.getByRole('group', { name: 'Técnico B' }).getByRole('alert')).toContainText('Passe os 1 produtor(es) de Técnico B')

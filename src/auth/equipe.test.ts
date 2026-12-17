@@ -35,8 +35,12 @@ describe('mudar papel', () => {
     const r = mudarVinculo(tecA, 'e1', 'leitura', ['u-tec2'], usuarios)
     expect('usuario' in r && r.usuario.vinculos[0]).toEqual({ empresaId: 'e1', papelId: 'leitura' })
   })
-  it('não deixa a empresa sem admin (e1 só tem o Admin da plataforma como admin)', () => {
-    expect(mudarVinculo(admin, 'e1', 'tecnico', undefined, usuarios)).toEqual({ erro: 'A empresa precisa ter pelo menos um admin.' })
+  it('não deixa a empresa sem admin (e1 tem Salmo e Admin da plataforma; um deixa de ser, o último não)', () => {
+    const r = mudarVinculo(admin, 'e1', 'tecnico', undefined, usuarios)
+    expect('usuario' in r).toBe(true)
+    const depois = usuarios.map((u) => (u.id === 'u-admin' && 'usuario' in r ? r.usuario : u))
+    const salmo = depois.find((u) => u.id === 'u-salmo')!
+    expect(mudarVinculo(salmo, 'e1', 'tecnico', undefined, depois)).toEqual({ erro: 'A empresa precisa ter pelo menos um admin.' })
   })
   it('com dois admins, um pode deixar de ser', () => {
     // e2 tem Admin da plataforma e Gestor D como admins
@@ -59,6 +63,6 @@ describe('remover da empresa', () => {
     expect('usuario' in r && r.usuario.vinculos.map((v) => v.empresaId)).toEqual(['e1'])
   })
   it('lista os membros da empresa', () => {
-    expect(membros(usuarios, 'e1').map((u) => u.id)).toEqual(['u-admin', 'u-tec1', 'u-tec2', 'u-assist'])
+    expect(membros(usuarios, 'e1').map((u) => u.id)).toEqual(['u-salmo', 'u-admin', 'u-tec1', 'u-tec2', 'u-assist'])
   })
 })

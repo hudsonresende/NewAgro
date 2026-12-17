@@ -19,9 +19,18 @@ export async function preencherCamada(page: Page, camada: '0–20' | '20–40', 
   return cartao
 }
 
-export async function comecarLimpo(page: Page) {
-  await page.goto('/')
+/** Na tela de entrar, escolhe o usuário e entra. */
+export async function fazerLogin(page: Page, nome: string) {
+  await page.getByRole('radiogroup', { name: 'Usuário' }).getByText(nome, { exact: true }).click()
+  await page.getByRole('button', { name: 'Entrar' }).click()
+}
+
+/** Limpa os dados do navegador e entra (por padrão como Técnico A, o usuário dos fluxos de técnico). */
+export async function comecarLimpo(page: Page, usuario = 'Técnico A') {
+  await page.goto('/entrar')
   await page.evaluate(() => localStorage.clear())
   await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
+  await fazerLogin(page, usuario)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Olá')
 }
