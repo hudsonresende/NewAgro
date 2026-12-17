@@ -30,7 +30,8 @@ export function validarTalhao(f: Form, anoAtual = new Date().getFullYear()): Rec
   if (!f.entreLinhas || f.entreLinhas <= 0) e.entreLinhas = 'Informe o espaçamento entre linhas.'
   if (!f.entrePlantas || f.entrePlantas <= 0) e.entrePlantas = 'Informe o espaçamento entre plantas.'
   if (!f.anoPlantio || f.anoPlantio < 1900 || f.anoPlantio > anoAtual + 1) e.anoPlantio = `Ano entre 1900 e ${anoAtual + 1}.`
-  if (f.fase === 'producao' && (!f.produtividade || f.produtividade <= 0)) e.produtividade = 'Em produção, informe a produtividade esperada.'
+  // Opcional: a produção esperada também pode ser informada a cada safra, na recomendação.
+  if (f.produtividade !== null && f.produtividade <= 0) e.produtividade = 'A produtividade deve ser maior que zero.'
   return e
 }
 
@@ -161,7 +162,7 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
             aoMudar={(v) => setF({ ...f, fase: v as Fase })}
           />
           <div>
-            <CampoNumerico rotulo="Produtividade esperada" unidade="sc/ha" valor={f.produtividade} aoMudar={(v) => setF({ ...f, produtividade: v })} />
+            <CampoNumerico rotulo="Produtividade esperada (opcional)" unidade="sc/ha" valor={f.produtividade} aoMudar={(v) => setF({ ...f, produtividade: v })} />
             <Erro msg={erros.produtividade} />
           </div>
           <div className="flex items-end pb-2">

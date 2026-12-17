@@ -9,7 +9,7 @@ describe('validarMetodo', () => {
 
   it('parcelas precisam somar 100%', () => {
     const m = copia()
-    m.parcelamento.percentuais = [50, 30, 30]
+    m.parcelamento!.percentuais = [50, 30, 30]
     expect(validarMetodo(m)).toContain('As parcelas somam 110%; precisam somar 100%.')
   })
 

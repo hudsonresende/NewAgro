@@ -11,7 +11,7 @@ import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { EditorInterpretacao, ResumoInterpretacao } from '@/components/EditorInterpretacao'
 import { copiarMetodo, repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
-import type { ConfigMetodo, TabelaDuasEntradas } from '@/engine/tipos'
+import type { ConfigMetodo, FaixaV2, RegraBalanco, TabelaDuasEntradas } from '@/engine/tipos'
 import { validarMetodo } from '@/engine/validarMetodo'
 
 export function Metodos() {
@@ -74,16 +74,32 @@ function VisualizarMetodo({ m }: { m: ConfigMetodo }) {
         <CardContent className="flex flex-col gap-6 pt-4">
           <div className="grid gap-2 text-sm md:grid-cols-2">
             <p>
-              <strong>Calagem:</strong> saturação por bases, V% alvo {m.calagem.v2}% · p: superfície {m.calagem.fatorP.superficie}, 20 cm {m.calagem.fatorP.incorporado20cm}, 30 cm {m.calagem.fatorP.incorporado30cm}
+              <strong>Calagem:</strong> saturação por bases,{' '}
+              {m.calagem.v2PorCTC?.length ? `V% alvo pela CTC (${m.calagem.v2PorCTC.map(textoFaixaV2).join('; ')})` : `V% alvo ${m.calagem.v2}%`}
+              {m.calagem.usaModoAplicacao !== false
+                ? ` · p: superfície ${m.calagem.fatorP.superficie}, 20 cm ${m.calagem.fatorP.incorporado20cm}, 30 cm ${m.calagem.fatorP.incorporado30cm}`
+                : ' · sem fator de profundidade'}
+              {m.calagem.usaPRNT === false && ' · sem correção por PRNT'} {m.calagem.aConferir && <AConferir motivo={m.calagem.observacao} />}
             </p>
             <p>
-              <strong>Gessagem (20–40 cm):</strong> Ca ≤ {m.gessagem.gatilhos.caMax} ou Al ≥ {m.gessagem.gatilhos.alMin} ou m ≥ {m.gessagem.gatilhos.mMin}%; dose = {m.gessagem.fracaoDaNC * 100}% da NC
+              <strong>Gessagem (20–40 cm):</strong>{' '}
+              {m.gessagem
+                ? `Ca ≤ ${m.gessagem.gatilhos.caMax} ou Al ≥ ${m.gessagem.gatilhos.alMin} ou m ≥ ${m.gessagem.gatilhos.mMin}%; dose = ${m.gessagem.fracaoDaNC * 100}% da NC`
+                : 'o método não recomenda gesso'}
             </p>
             <p>
-              <strong>Parcelamento:</strong> {m.parcelamento.percentuais.join('% + ')}% · {m.parcelamento.epoca} {m.parcelamento.aConferir && <AConferir motivo={m.parcelamento.fonte} />}
+              <strong>Parcelamento:</strong>{' '}
+              {m.parcelamento ? (
+                <>
+                  {m.parcelamento.percentuais.join('% + ')}% · {m.parcelamento.epoca} {m.parcelamento.aConferir && <AConferir motivo={m.parcelamento.fonte} />}
+                </>
+              ) : (
+                'o método não define'
+              )}
             </p>
           </div>
-          <ResumoInterpretacao itens={m.interpretacao ?? []} />
+          {(m.interpretacao ?? []).length > 0 && <ResumoInterpretacao itens={m.interpretacao ?? []} />}
+          {(m.balancos ?? []).length > 0 && <TabelaBalancos regras={m.balancos!} />}
           {m.tabelas.map((t) => (
             <Tabela key={t.id} tabela={t} />
           ))}
@@ -95,7 +111,7 @@ function VisualizarMetodo({ m }: { m: ConfigMetodo }) {
 
 function EditorMetodo({ original }: { original: ConfigMetodo }) {
   const [m, setM] = useState<ConfigMetodo>(() => structuredClone(original))
-  const [parcelasTexto, setParcelasTexto] = useState(original.parcelamento.percentuais.join(', '))
+  const [parcelasTexto, setParcelasTexto] = useState(original.parcelamento?.percentuais.join(', ') ?? '')
   const [erros, setErros] = useState<string[]>([])
   const [salvo, setSalvo] = useState(false)
   const altera = (f: (c: ConfigMetodo) => void) => {
@@ -132,37 +148,100 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
           <CardHeader>
             <CardTitle>Calagem e gessagem</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <CampoNumerico rotulo="V% alvo" unidade="%" valor={m.calagem.v2} aoMudar={(v) => altera((c) => (c.calagem.v2 = v ?? 0))} />
-            <CampoNumerico rotulo="p em superfície" valor={m.calagem.fatorP.superficie} aoMudar={(v) => altera((c) => (c.calagem.fatorP.superficie = v ?? 0))} />
-            <CampoNumerico rotulo="p incorporado 20 cm" valor={m.calagem.fatorP.incorporado20cm} aoMudar={(v) => altera((c) => (c.calagem.fatorP.incorporado20cm = v ?? 0))} />
-            <CampoNumerico rotulo="p incorporado 30 cm" valor={m.calagem.fatorP.incorporado30cm} aoMudar={(v) => altera((c) => (c.calagem.fatorP.incorporado30cm = v ?? 0))} />
-            <CampoNumerico rotulo="Gesso se Ca ≤" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.caMax} aoMudar={(v) => altera((c) => (c.gessagem.gatilhos.caMax = v ?? 0))} />
-            <CampoNumerico rotulo="ou Al ≥" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.alMin} aoMudar={(v) => altera((c) => (c.gessagem.gatilhos.alMin = v ?? 0))} />
-            <CampoNumerico rotulo="ou m ≥" unidade="%" valor={m.gessagem.gatilhos.mMin} aoMudar={(v) => altera((c) => (c.gessagem.gatilhos.mMin = v ?? 0))} />
-            <CampoNumerico rotulo="Dose de gesso" unidade="% da NC" valor={Math.round(m.gessagem.fracaoDaNC * 1000) / 10} aoMudar={(v) => altera((c) => (c.gessagem.fracaoDaNC = (v ?? 0) / 100))} />
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <CampoMarcar rotulo="Corrige pelo PRNT" marcado={m.calagem.usaPRNT !== false} aoMudar={(v) => altera((c) => (c.calagem.usaPRNT = v))} />
+              <CampoMarcar rotulo="Usa fator de profundidade (p)" marcado={m.calagem.usaModoAplicacao !== false} aoMudar={(v) => altera((c) => (c.calagem.usaModoAplicacao = v))} />
+              <CampoMarcar
+                rotulo="Alvo de V% conforme a CTC"
+                marcado={!!m.calagem.v2PorCTC?.length}
+                aoMudar={(v) => altera((c) => (c.calagem.v2PorCTC = v ? [{ ctcMin: null, ctcMax: null, v2: c.calagem.v2 }] : undefined))}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {!m.calagem.v2PorCTC?.length && <CampoNumerico rotulo="V% alvo" unidade="%" valor={m.calagem.v2} aoMudar={(v) => altera((c) => (c.calagem.v2 = v ?? 0))} />}
+              {m.calagem.usaModoAplicacao !== false && (
+                <>
+                  <CampoNumerico rotulo="p em superfície" valor={m.calagem.fatorP.superficie} aoMudar={(v) => altera((c) => (c.calagem.fatorP.superficie = v ?? 0))} />
+                  <CampoNumerico rotulo="p incorporado 20 cm" valor={m.calagem.fatorP.incorporado20cm} aoMudar={(v) => altera((c) => (c.calagem.fatorP.incorporado20cm = v ?? 0))} />
+                  <CampoNumerico rotulo="p incorporado 30 cm" valor={m.calagem.fatorP.incorporado30cm} aoMudar={(v) => altera((c) => (c.calagem.fatorP.incorporado30cm = v ?? 0))} />
+                </>
+              )}
+            </div>
+            {!!m.calagem.v2PorCTC?.length && (
+              <section aria-label="V% alvo por CTC" className="flex flex-col gap-2 rounded-lg border border-borda p-3">
+                <h3 className="text-sm font-medium">V% alvo por faixa de CTC (T, cmolc/dm³)</h3>
+                {m.calagem.v2PorCTC.map((f, k, todas) => (
+                  <div key={k} className="flex flex-wrap items-end gap-2">
+                    <span className="pb-2 text-sm text-texto-suave">{f.ctcMin === null ? 'CTC abaixo de' : k === todas.length - 1 ? `CTC a partir de ${f.ctcMin}` : `CTC de ${f.ctcMin} até`}</span>
+                    {k < todas.length - 1 && (
+                      <CampoNumerico
+                        className="w-24"
+                        rotulo={<span className="sr-only">{`Fim da faixa ${k + 1} de CTC`}</span>}
+                        valor={f.ctcMax}
+                        placeholder="?"
+                        aoMudar={(v) =>
+                          altera((c) => {
+                            c.calagem.v2PorCTC![k].ctcMax = v
+                            c.calagem.v2PorCTC![k + 1].ctcMin = v
+                          })
+                        }
+                      />
+                    )}
+                    <CampoNumerico className="w-24" rotulo={`V% da faixa ${k + 1}`} unidade="%" valor={f.v2} aoMudar={(v) => altera((c) => (c.calagem.v2PorCTC![k].v2 = v ?? 0))} />
+                  </div>
+                ))}
+                <Button
+                  variant="secundario"
+                  tamanho="sm"
+                  className="self-start"
+                  onClick={() =>
+                    altera((c) => {
+                      const l = c.calagem.v2PorCTC!
+                      l.push({ ctcMin: l[l.length - 1].ctcMax, ctcMax: null, v2: l[l.length - 1].v2 })
+                    })
+                  }
+                >
+                  Faixa de CTC
+                </Button>
+              </section>
+            )}
+            {m.gessagem ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <CampoNumerico rotulo="Gesso se Ca ≤" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.caMax} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.caMax = v ?? 0))} />
+                <CampoNumerico rotulo="ou Al ≥" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.alMin} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.alMin = v ?? 0))} />
+                <CampoNumerico rotulo="ou m ≥" unidade="%" valor={m.gessagem.gatilhos.mMin} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.mMin = v ?? 0))} />
+                <CampoNumerico rotulo="Dose de gesso" unidade="% da NC" valor={Math.round(m.gessagem.fracaoDaNC * 1000) / 10} aoMudar={(v) => altera((c) => (c.gessagem!.fracaoDaNC = (v ?? 0) / 100))} />
+              </div>
+            ) : (
+              <p className="text-sm text-texto-suave">Este método não recomenda gesso.</p>
+            )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Parcelamento de N e K</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <CampoTexto
-              rotulo="Percentual de cada parcela (separe por vírgula)"
-              valor={parcelasTexto}
-              aoMudar={(v) => {
-                setParcelasTexto(v)
-                altera((c) => (c.parcelamento.percentuais = v.split(/[,;\s]+/).filter(Boolean).map(Number)))
-              }}
-            />
-            <CampoTexto rotulo="Época" valor={m.parcelamento.epoca} aoMudar={(v) => altera((c) => (c.parcelamento.epoca = v))} />
-            <div className="flex items-end pb-2">
-              <CampoMarcar rotulo="Parcelamento a conferir" marcado={!!m.parcelamento.aConferir} aoMudar={(v) => altera((c) => (c.parcelamento.aConferir = v))} />
-            </div>
-          </CardContent>
-        </Card>
+        {m.parcelamento && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Parcelamento de N e K</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3 md:grid-cols-3">
+              <CampoTexto
+                rotulo="Percentual de cada parcela (separe por vírgula)"
+                valor={parcelasTexto}
+                aoMudar={(v) => {
+                  setParcelasTexto(v)
+                  altera((c) => (c.parcelamento!.percentuais = v.split(/[,;\s]+/).filter(Boolean).map(Number)))
+                }}
+              />
+              <CampoTexto rotulo="Época" valor={m.parcelamento.epoca} aoMudar={(v) => altera((c) => (c.parcelamento!.epoca = v))} />
+              <div className="flex items-end pb-2">
+                <CampoMarcar rotulo="Parcelamento a conferir" marcado={!!m.parcelamento.aConferir} aoMudar={(v) => altera((c) => (c.parcelamento!.aConferir = v))} />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {(m.balancos ?? []).length > 0 && <EditorBalancos regras={m.balancos!} aoMudar={(i, f) => altera((c) => f(c.balancos![i]))} />}
 
         <EditorInterpretacao itens={m.interpretacao ?? []} aoMudar={(ii, f) => altera((c) => f(c.interpretacao[ii]))} />
 
@@ -280,5 +359,85 @@ function Tabela({ tabela }: { tabela: TabelaDuasEntradas }) {
         {tabela.observacao && ` · ${tabela.observacao}`}
       </p>
     </div>
+  )
+}
+
+function textoFaixaV2(f: FaixaV2) {
+  const ate = f.maxInclusivo ? '≤' : '<'
+  return f.ctcMin === null ? `T ${ate} ${f.ctcMax}: ${f.v2}%` : f.ctcMax === null ? `T ≥ ${f.ctcMin}: ${f.v2}%` : `${f.ctcMin} ≤ T ${ate} ${f.ctcMax}: ${f.v2}%`
+}
+
+const fmtN = (v: number | null | undefined) => (v === null || v === undefined ? '–' : v.toLocaleString('pt-BR'))
+
+function TabelaBalancos({ regras }: { regras: RegraBalanco[] }) {
+  return (
+    <div>
+      <h3 className="mb-1 flex items-center gap-2 font-medium">
+        Balanço: corrigir o solo + repor a exportação {regras.some((r) => r.aConferir) && <AConferir motivo={regras[0].observacao} />}
+      </h3>
+      <p className="mb-2 text-sm text-texto-suave">dose = máx(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação)</p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max border-collapse text-sm">
+          <thead>
+            <tr className="bg-marca-50 text-left">
+              <th className="border border-borda px-2 py-1 font-medium">Nutriente</th>
+              <th className="border border-borda px-2 py-1 font-medium">Teor alvo</th>
+              <th className="border border-borda px-2 py-1 font-medium">Fator</th>
+              <th className="border border-borda px-2 py-1 font-medium">kg/sc produção</th>
+              <th className="border border-borda px-2 py-1 font-medium">kg/sc vegetação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {regras.map((r) => (
+              <tr key={r.nutriente}>
+                <td className="border border-borda px-2 py-1">{r.titulo}</td>
+                <td className="border border-borda px-2 py-1">
+                  {!r.solo
+                    ? '–'
+                    : r.solo.alvoPorExtrator
+                      ? `resina ${fmtN(r.solo.alvoPorExtrator.resina)} · Mehlich-1 ${fmtN(r.solo.alvoPorExtrator.mehlich1)} ${r.solo.unidadeTeor}`
+                      : `${fmtN(r.solo.alvo)} ${r.solo.unidadeTeor}`}
+                </td>
+                <td className="border border-borda px-2 py-1">{fmtN(r.solo?.fator)}</td>
+                <td className="border border-borda px-2 py-1">{fmtN(r.porSaca.producao)}</td>
+                <td className="border border-borda px-2 py-1">{fmtN(r.porSaca.vegetacao)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function EditorBalancos({ regras, aoMudar }: { regras: RegraBalanco[]; aoMudar: (i: number, f: (r: RegraBalanco) => void) => void }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Balanço: corrigir o solo + repor a exportação</CardTitle>
+        <CardDescription>dose = máx(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação)</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {regras.map((r, i) => (
+          <section key={r.nutriente} aria-label={`Balanço de ${r.titulo}`} className="flex flex-wrap items-end gap-2 border-t border-borda pt-3 first:border-0 first:pt-0">
+            <span className="w-32 pb-2 text-sm font-medium">{r.titulo}</span>
+            {r.solo?.alvoPorExtrator ? (
+              <>
+                <CampoNumerico className="w-28" rotulo="Alvo (resina)" unidade={r.solo.unidadeTeor} valor={r.solo.alvoPorExtrator.resina ?? null} aoMudar={(v) => aoMudar(i, (x) => (x.solo!.alvoPorExtrator!.resina = v ?? undefined))} />
+                <CampoNumerico className="w-28" rotulo="Alvo (Mehlich-1)" unidade={r.solo.unidadeTeor} valor={r.solo.alvoPorExtrator.mehlich1 ?? null} aoMudar={(v) => aoMudar(i, (x) => (x.solo!.alvoPorExtrator!.mehlich1 = v ?? undefined))} />
+              </>
+            ) : (
+              r.solo && <CampoNumerico className="w-28" rotulo={`Alvo de ${r.solo.variavel}`} unidade={r.solo.unidadeTeor} valor={r.solo.alvo} aoMudar={(v) => aoMudar(i, (x) => (x.solo!.alvo = v))} />
+            )}
+            {r.solo && <CampoNumerico className="w-24" rotulo="Fator" valor={r.solo.fator} aoMudar={(v) => aoMudar(i, (x) => (x.solo!.fator = v ?? 0))} />}
+            <CampoNumerico className="w-28" rotulo="kg/sc produção" valor={r.porSaca.producao} aoMudar={(v) => aoMudar(i, (x) => (x.porSaca.producao = v ?? 0))} />
+            <CampoNumerico className="w-28" rotulo="kg/sc vegetação" valor={r.porSaca.vegetacao} aoMudar={(v) => aoMudar(i, (x) => (x.porSaca.vegetacao = v ?? 0))} />
+            <div className="pb-2">
+              <CampoMarcar rotulo="A conferir" marcado={!!r.aConferir} aoMudar={(v) => aoMudar(i, (x) => (x.aConferir = v))} />
+            </div>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
   )
 }

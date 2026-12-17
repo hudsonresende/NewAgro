@@ -28,7 +28,6 @@ test('cadastra produtor, fazenda e talhão e chega à recomendação', async ({ 
   await page.getByRole('link', { name: 'Talhão' }).click()
   await page.getByRole('button', { name: 'Salvar talhão' }).click()
   await expect(page.getByText('Corrija os campos marcados.').filter({ visible: true })).toBeVisible()
-  await expect(page.getByText('Em produção, informe a produtividade esperada.')).toBeVisible()
 
   await page.getByLabel('Nome do talhão').fill('Talhão Novo')
   await page.getByLabel(/^Área/).fill('2,5')
