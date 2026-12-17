@@ -81,14 +81,14 @@ export function AppShell() {
           </select>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 pb-24 md:p-8 md:pb-8">
-          <div className="mx-auto max-w-5xl">
+        <main className="flex flex-1 flex-col overflow-y-auto">
+          <div className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
             <Outlet />
           </div>
         </main>
 
         {/* Barra inferior (celular) */}
-        <nav className="fixed inset-x-0 bottom-0 flex border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav className="flex shrink-0 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
           {visiveis
             .filter((i) => i.mobile)
             .map((i) => (

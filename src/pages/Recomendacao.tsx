@@ -2,6 +2,7 @@ import { ChevronDown, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
+import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { AConferir } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -68,13 +69,6 @@ export function Recomendacao() {
       <PageHeader
         titulo={`Recomendação · ${ctx.talhao.nome}`}
         descricao={`${ctx.produtor.nome} · safra ${analise.safra} · ${metodo.nome}`}
-        acoes={
-          pode('criar', 'recomendacao', alvo) && (
-            <Button tamanho="lg" onClick={gerarRelatorio}>
-              <FileText /> Gerar relatório
-            </Button>
-          )
-        }
       />
 
       {/* Parâmetros: tudo numa faixa, recalcula na hora */}
@@ -148,6 +142,14 @@ export function Recomendacao() {
           <CartaoItem key={i.id} item={i} />
         ))}
       </div>
+
+      {pode('criar', 'recomendacao', alvo) && (
+        <BarraAcoes info="Ajuste os parâmetros acima; o relatório usa os valores da tela.">
+          <Button tamanho="lg" onClick={gerarRelatorio}>
+            <FileText /> Gerar relatório do produtor
+          </Button>
+        </BarraAcoes>
+      )}
     </>
   )
 }
