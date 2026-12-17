@@ -70,13 +70,19 @@ function persistir() {
   }
 }
 
+/** Junta fictícios e criados; um item editado (mesmo id) substitui o fictício. */
+function juntar<T extends { id: string }>(base: T[], extra: T[]): T[] {
+  const editados = new Map(extra.map((x) => [x.id, x]))
+  return [...base.map((x) => editados.get(x.id) ?? x), ...extra.filter((x) => !base.some((b) => b.id === x.id))]
+}
+
 /** Fictícios + criados pelo usuário. */
 const todos = {
-  produtores: () => [...mock.produtores, ...criados.produtores],
-  fazendas: () => [...mock.fazendas, ...criados.fazendas],
-  talhoes: () => [...mock.talhoes, ...criados.talhoes],
-  analises: () => [...mock.analises, ...criados.analises],
-  produtos: () => [...mock.produtos, ...criados.produtos],
+  produtores: () => juntar(mock.produtores, criados.produtores),
+  fazendas: () => juntar(mock.fazendas, criados.fazendas),
+  talhoes: () => juntar(mock.talhoes, criados.talhoes),
+  analises: () => juntar(mock.analises, criados.analises),
+  produtos: () => juntar(mock.produtos, criados.produtos),
   metodos: () => [...METODOS_OFICIAIS, ...criados.metodos],
   recomendacoes: () => criados.recomendacoes,
 }
