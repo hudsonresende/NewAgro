@@ -73,7 +73,7 @@ export function NovaAnalise() {
 function Camada({ titulo, valor, aoMudar }: { titulo: string; valor: CamadaSolo; aoMudar: (c: CamadaSolo) => void }) {
   const d = calcularDerivados(valor)
   return (
-    <Card>
+    <Card role="group" aria-label={titulo}>
       <CardHeader>
         <CardTitle>{titulo}</CardTitle>
       </CardHeader>
