@@ -71,3 +71,35 @@ test('menu "Mais" no celular dá acesso às outras áreas', async ({ page, isMob
   await page.getByRole('link', { name: 'Componentes' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Componentes')
 })
+
+test('recomendação mostra a classe do K e "sem faixa" no P (5ª Aproximação)', async ({ page }) => {
+  await page.goto('/talhoes/t1/recomendacao?analise=a1')
+  const solo = page.getByRole('list', { name: 'Interpretação do solo' })
+  // K 85 mg/dm³ está entre 60 e 120 → Médio
+  await expect(solo.getByRole('listitem').filter({ hasText: /^K/ })).toContainText('Médio')
+  await expect(solo.getByRole('listitem').filter({ hasText: /^P/ })).toContainText('sem faixa')
+})
+
+test('admin cadastra faixas de P numa cópia do método e a recomendação passa a classificar', async ({ page }) => {
+  await entrarComo(page, 'Admin da plataforma')
+  await page.goto('/metodos')
+  await entrarComo(page, 'Admin da plataforma')
+  await page.getByRole('button', { name: 'Copiar' }).first().click()
+  await page.getByLabel('Nome do método').fill('Método com faixas de P')
+  const p = page.getByRole('region', { name: 'Faixas de Fósforo' })
+  await p.getByRole('button', { name: /Faixa de Fósforo/ }).click()
+  await p.getByRole('button', { name: /Faixa de Fósforo/ }).click()
+  // faixa 2 entra sem limite com a faixa 1: a validação pede o corte e a fonte
+  await page.getByRole('button', { name: 'Salvar método' }).click()
+  await expect(page.getByRole('alert')).toContainText('Fósforo: informe onde termina a faixa 1.')
+  await expect(page.getByRole('alert')).toContainText('Fósforo: informe a fonte das faixas.')
+  await p.getByLabel('Fósforo: fim da faixa 1').fill('10') // números de teste, não agronômicos
+  await p.getByLabel('Fonte das faixas de Fósforo').fill('Teste automatizado')
+  await page.getByRole('button', { name: 'Salvar método' }).click()
+  await expect(page.getByText('Método salvo.').filter({ visible: true })).toBeVisible()
+
+  await page.goto('/talhoes/t1/recomendacao?analise=a1')
+  await page.getByLabel('Método').selectOption({ label: 'Método com faixas de P' })
+  // P 8 < 10 → faixa 1 (Baixo)
+  await expect(page.getByRole('list', { name: 'Interpretação do solo' }).getByRole('listitem').filter({ hasText: /^P/ })).toContainText('Baixo')
+})

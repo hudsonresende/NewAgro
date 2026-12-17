@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EditorInterpretacao, ResumoInterpretacao } from '@/components/EditorInterpretacao'
 import { copiarMetodo, repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import type { ConfigMetodo, TabelaDuasEntradas } from '@/engine/tipos'
@@ -82,6 +83,7 @@ function VisualizarMetodo({ m }: { m: ConfigMetodo }) {
               <strong>Parcelamento:</strong> {m.parcelamento.percentuais.join('% + ')}% · {m.parcelamento.epoca} {m.parcelamento.aConferir && <AConferir motivo={m.parcelamento.fonte} />}
             </p>
           </div>
+          <ResumoInterpretacao itens={m.interpretacao ?? []} />
           {m.tabelas.map((t) => (
             <Tabela key={t.id} tabela={t} />
           ))}
@@ -161,6 +163,8 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
             </div>
           </CardContent>
         </Card>
+
+        <EditorInterpretacao itens={m.interpretacao ?? []} aoMudar={(ii, f) => altera((c) => f(c.interpretacao[ii]))} />
 
         {m.tabelas.map((t, ti) => (
           <Card key={t.id}>

@@ -1,3 +1,4 @@
+import { validarInterpretacao } from './interpretacao'
 import type { ConfigMetodo } from './tipos'
 
 /** Regras mínimas para um método editado pela empresa poder ser salvo. */
@@ -16,5 +17,6 @@ export function validarMetodo(m: ConfigMetodo): string[] {
     if (!t.aConferir && t.valores.some((linha) => linha.some((v) => v === null)))
       erros.push(`${t.titulo}: há células vazias. Preencha ou marque a tabela como "a conferir".`)
   }
+  for (const i of m.interpretacao ?? []) erros.push(...validarInterpretacao(i))
   return erros
 }

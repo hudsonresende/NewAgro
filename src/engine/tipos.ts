@@ -43,6 +43,24 @@ export interface TabelaDuasEntradas {
   aConferir?: boolean
 }
 
+export const CLASSES = ['muito-baixo', 'baixo', 'medio', 'bom', 'alto'] as const
+export type Classe = (typeof CLASSES)[number]
+export const ROTULO_CLASSE: Record<Classe, string> = { 'muito-baixo': 'Muito baixo', baixo: 'Baixo', medio: 'Médio', bom: 'Bom', alto: 'Alto' }
+
+/** Variáveis do solo que podem ser interpretadas (camada 0–20 cm). */
+export type VariavelSolo = 'P' | 'K' | 'Ca' | 'Mg' | 'MO' | 'V' | 'm'
+
+/** Faixas de interpretação de uma variável. min inclusivo, max exclusivo; null = sem limite. */
+export interface Interpretacao {
+  variavel: VariavelSolo
+  nome: string
+  unidade: string
+  faixas: { classe: Classe; min: number | null; max: number | null }[]
+  fonte: string
+  aConferir?: boolean
+  observacao?: string
+}
+
 export interface ConfigMetodo {
   id: string
   nome: string
@@ -71,6 +89,8 @@ export interface ConfigMetodo {
     /** Dose como fração da necessidade de calagem. */
     fracaoDaNC: number
   }
+  /** Classes de cada nutriente. Lista vazia de faixas = ainda não cadastrado. */
+  interpretacao: Interpretacao[]
   tabelas: TabelaDuasEntradas[]
   parcelamento: {
     /** % da dose anual em cada parcela (N e K₂O). */
