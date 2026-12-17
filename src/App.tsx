@@ -9,6 +9,8 @@ import { MetodoDetalhe, Metodos } from '@/pages/Metodos'
 import { NovaAnalise } from '@/pages/NovaAnalise'
 import { EditarProdutor, NovoProdutor, ProdutorDetalhe, Produtores } from '@/pages/Produtores'
 import { EditarTalhao, NovoTalhao } from '@/pages/NovoTalhao'
+import { PlanoProdutor } from '@/pages/PlanoProdutor'
+import { PlanoSafra } from '@/pages/PlanoSafra'
 import { Produtos } from '@/pages/Produtos'
 import { LaudoPropriedade, RecomendacaoPropriedade } from '@/pages/Propriedade'
 import { Recomendacao } from '@/pages/Recomendacao'
@@ -31,6 +33,7 @@ export default function App() {
             <Route path="talhoes/:talhaoId" element={<Talhao />} />
             <Route path="talhoes/:talhaoId/editar" element={<EditarTalhao />} />
             <Route path="produtores/:produtorId/editar" element={<EditarProdutor />} />
+            <Route path="produtores/:produtorId/plano" element={<PlanoSafra />} />
             <Route path="talhoes/:talhaoId/analise/nova" element={<NovaAnalise />} />
             <Route path="talhoes/:talhaoId/recomendacao" element={<Recomendacao />} />
             <Route path="metodos" element={<Metodos />} />
@@ -44,6 +47,7 @@ export default function App() {
           </Route>
           {/* Relatório do produtor: fora da casca do app, abre pelo link */}
           <Route path="r/:recomendacaoId" element={<RelatorioProdutor />} />
+          <Route path="plano/:produtorId" element={<PlanoProdutor />} />
         </Routes>
       </BrowserRouter>
     </SessaoProvider>

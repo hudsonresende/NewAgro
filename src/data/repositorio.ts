@@ -3,7 +3,7 @@
  * Hoje: memória + dados fictícios. Depois: backend real (ex.: Supabase), sem mudar as telas.
  * Todos os métodos recebem a empresa atual: nenhum dado cruza empresas.
  */
-import type { AnaliseSolo, Fazenda, Id, Produto, Produtor, Recomendacao, Talhao, Usuario } from '@/domain/types'
+import type { AnaliseSolo, EntradaEstoque, Fazenda, Id, OperacaoPlano, Produto, Produtor, Recomendacao, Talhao, Usuario } from '@/domain/types'
 import { METODOS_OFICIAIS } from '@/engine/metodos/quinta-aproximacao-mg'
 import type { ConfigMetodo } from '@/engine/tipos'
 import * as mock from './mock'
@@ -36,6 +36,11 @@ export interface Repositorio {
   obterRecomendacaoPorLink(id: Id): Promise<{ recomendacao: Recomendacao; talhao: Talhao; produtor: Produtor; empresaNome: string; corMarca: string } | undefined>
   marcarEnviada(empresaId: Id, id: Id): Promise<void>
   salvarUsuario(u: Usuario): Promise<Usuario>
+  listarOperacoes(empresaId: Id, produtorId: Id, safra?: string): Promise<OperacaoPlano[]>
+  salvarOperacao(o: OperacaoPlano): Promise<OperacaoPlano>
+  excluirOperacao(empresaId: Id, id: Id): Promise<void>
+  listarEntradasEstoque(empresaId: Id, produtorId: Id): Promise<EntradaEstoque[]>
+  salvarEntradaEstoque(e: EntradaEstoque): Promise<EntradaEstoque>
 }
 
 /**
@@ -53,8 +58,10 @@ interface Criados {
   metodos: ConfigMetodo[]
   recomendacoes: Recomendacao[]
   usuarios: Usuario[]
+  operacoes: OperacaoPlano[]
+  estoque: EntradaEstoque[]
 }
-const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [] })
+const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [], operacoes: [], estoque: [] })
 
 const criados: Criados = (() => {
   try {
@@ -183,6 +190,24 @@ export const repositorioMemoria: Repositorio = {
   },
   async salvarUsuario(u) {
     return gravar('usuarios', u)
+  },
+  async listarOperacoes(empresaId, produtorId, safra) {
+    return daEmpresa(criados.operacoes, empresaId)
+      .filter((o) => o.produtorId === produtorId && (!safra || o.safra === safra))
+      .sort((a, b) => a.dataSugerida.localeCompare(b.dataSugerida) || a.criadoEm.localeCompare(b.criadoEm))
+  },
+  async salvarOperacao(o) {
+    return gravar('operacoes', o)
+  },
+  async excluirOperacao(empresaId, id) {
+    criados.operacoes = criados.operacoes.filter((o) => !(o.id === id && o.empresaId === empresaId))
+    persistir()
+  },
+  async listarEntradasEstoque(empresaId, produtorId) {
+    return daEmpresa(criados.estoque, empresaId).filter((e) => e.produtorId === produtorId)
+  },
+  async salvarEntradaEstoque(e) {
+    return gravar('estoque', e)
   },
 }
 

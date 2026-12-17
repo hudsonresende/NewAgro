@@ -1,0 +1,97 @@
+/**
+ * Plano da safra para o produtor (a aba "P. A. - Planejado" da planilha): o que aplicar, quando, onde
+ * e quanto, sem preços. Abre fora da casca do app, pronto para imprimir ou mandar.
+ */
+import { ArrowLeft, Printer, ShieldAlert } from 'lucide-react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { useSessao } from '@/auth/sessao'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/page-header'
+import { usePlano } from '@/data/usePlano'
+import { SAFRA_ATUAL } from '@/domain/safra'
+import { dataBR, qtd } from '@/lib/utils'
+import { OrdemMistura } from './PlanoSafra'
+
+export function PlanoProdutor() {
+  const { produtorId = '' } = useParams()
+  const [busca] = useSearchParams()
+  const safra = busca.get('safra') ?? SAFRA_ATUAL
+  const { empresa } = useSessao()
+  const { produtor, carregando, talhoes, resumo } = usePlano(produtorId, safra)
+  if (carregando) return null
+  if (!produtor) return <EmptyState titulo="Plano não encontrado" />
+  const receituario = resumo.operacoes.some((o) => o.receituario)
+
+  return (
+    <div className="min-h-full bg-fundo">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-2 print:hidden">
+        <Link to={`/produtores/${produtor.id}/plano?safra=${encodeURIComponent(safra)}`} className={buttonVariants({ variant: 'fantasma', tamanho: 'sm' })}>
+          <ArrowLeft /> Voltar
+        </Link>
+        <Button tamanho="sm" variant="secundario" onClick={() => window.print()}>
+          <Printer /> Imprimir
+        </Button>
+      </div>
+      <header className="px-5 py-6 text-white" style={{ backgroundColor: empresa.marca.corPrimaria }}>
+        <div className="mx-auto max-w-3xl">
+          <p className="text-sm opacity-80">{empresa.marca.nomeExibicao}</p>
+          <h1 className="mt-1 text-2xl font-semibold">Plano da safra {safra}</h1>
+          <p className="text-sm opacity-90">{produtor.nome}</p>
+        </div>
+      </header>
+      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-5 pb-10">
+        {resumo.operacoes.length === 0 && <EmptyState titulo="Nenhuma operação planejada" />}
+        {resumo.operacoes.map((o) => (
+          <section key={o.operacao.id} className="rounded-cartao border border-borda bg-superficie p-4" aria-label={`${o.operacao.nome} ${dataBR(o.operacao.dataSugerida)}`}>
+            <h2 className="font-semibold">
+              {dataBR(o.operacao.dataSugerida)} · {o.operacao.nome}
+            </h2>
+            <p className="text-sm text-texto-suave">
+              {talhoes
+                .filter((t) => o.operacao.talhaoIds.includes(t.id))
+                .map((t) => t.nome)
+                .join(', ')}{' '}
+              · {o.area.toLocaleString('pt-BR')} ha
+              {o.operacao.aplicadaEm && ` · aplicada em ${dataBR(o.operacao.aplicadaEm)}`}
+            </p>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-max text-sm">
+                <thead className="text-left text-texto-suave">
+                  <tr>
+                    <th className="py-1 pr-3 font-medium">Produto</th>
+                    <th className="py-1 pr-3 font-medium">Ingrediente ativo</th>
+                    <th className="py-1 pr-3 font-medium">Form.</th>
+                    <th className="py-1 pr-3 font-medium">Dose/ha</th>
+                    <th className="py-1 font-medium">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {o.linhas.map((l) => (
+                    <tr key={l.produto.id} className="border-t border-borda">
+                      <td className="py-2 pr-3 font-medium">{l.produto.nome}</td>
+                      <td className="py-2 pr-3">{l.produto.ingredienteAtivo ?? '–'}</td>
+                      <td className="py-2 pr-3">{l.produto.formulacao ?? '–'}</td>
+                      <td className="py-2 pr-3">{qtd(l.doseHa, l.produto.unidade ?? 'kg')}</td>
+                      <td className="py-2">{qtd(l.quantidade, l.produto.unidade ?? 'kg')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <details className="mt-2 text-sm" open>
+              <summary className="cursor-pointer font-medium">Ordem de mistura no tanque</summary>
+              <OrdemMistura resumo={o} />
+            </details>
+          </section>
+        ))}
+        {receituario && (
+          <p className="flex gap-2 rounded-cartao border border-alerta p-3 text-sm" role="note">
+            <ShieldAlert className="size-5 shrink-0 text-alerta" />
+            Os defensivos deste plano só podem ser comprados e aplicados com receituário agronômico emitido por profissional habilitado. Use EPI e respeite o
+            intervalo de segurança da bula.
+          </p>
+        )}
+      </main>
+    </div>
+  )
+}
