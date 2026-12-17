@@ -102,7 +102,9 @@ export function recomendacaoDaPropriedade(
 
   // Área somada; plantas por hectare equivalentes (total de plantas ÷ área total).
   const area = arred(amostras.reduce((s, a) => s + a.talhao.areaHa, 0), 4)
-  const plantas = amostras.reduce((s, a) => s + (a.talhao.areaHa * 10000) / (a.talhao.espacamentoEntreLinhasM * a.talhao.espacamentoEntrePlantasM), 0)
+  // Sem espaçamento em algum talhão não há total de plantas: a propriedade fica sem g/planta.
+  const comEspacamento = amostras.every((a) => a.talhao.espacamentoEntreLinhasM && a.talhao.espacamentoEntrePlantasM)
+  const plantas = comEspacamento ? amostras.reduce((s, a) => s + (a.talhao.areaHa * 10000) / (a.talhao.espacamentoEntreLinhasM! * a.talhao.espacamentoEntrePlantasM!), 0) : null
   const t0 = amostras[0].talhao
   const fases = new Set(amostras.map((a) => a.talhao.fase))
   const total: Talhao = {
@@ -110,8 +112,8 @@ export function recomendacaoDaPropriedade(
     id: 'propriedade',
     nome: 'Propriedade',
     areaHa: area,
-    espacamentoEntreLinhasM: 1,
-    espacamentoEntrePlantasM: (area * 10000) / plantas,
+    espacamentoEntreLinhasM: plantas ? 1 : null,
+    espacamentoEntrePlantasM: plantas ? (area * 10000) / plantas : null,
     fase: fases.size === 1 ? t0.fase : 'producao',
   }
 

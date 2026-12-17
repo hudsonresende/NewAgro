@@ -27,9 +27,12 @@ export function validarTalhao(f: Form, anoAtual = new Date().getFullYear()): Rec
   const e: Record<string, string> = {}
   if (f.nome.trim().length < 2) e.nome = 'Informe o nome do talhão.'
   if (!f.areaHa || f.areaHa <= 0) e.areaHa = 'Área deve ser maior que zero.'
-  if (!f.entreLinhas || f.entreLinhas <= 0) e.entreLinhas = 'Informe o espaçamento entre linhas.'
-  if (!f.entrePlantas || f.entrePlantas <= 0) e.entrePlantas = 'Informe o espaçamento entre plantas.'
-  if (!f.anoPlantio || f.anoPlantio < 1900 || f.anoPlantio > anoAtual + 1) e.anoPlantio = `Ano entre 1900 e ${anoAtual + 1}.`
+  // Espaçamento e ano de plantio são opcionais (a planilha do Salmo não tem): o espaçamento só serve para g/planta.
+  // Se um espaçamento for informado, o outro também precisa ser, para dar plantas por hectare.
+  const temEspacamento = f.entreLinhas !== null || f.entrePlantas !== null
+  if (temEspacamento && (f.entreLinhas === null || f.entreLinhas <= 0)) e.entreLinhas = 'Informe o espaçamento entre linhas (ou deixe os dois em branco).'
+  if (temEspacamento && (f.entrePlantas === null || f.entrePlantas <= 0)) e.entrePlantas = 'Informe o espaçamento entre plantas (ou deixe os dois em branco).'
+  if (f.anoPlantio !== null && (f.anoPlantio < 1900 || f.anoPlantio > anoAtual + 1)) e.anoPlantio = `Ano entre 1900 e ${anoAtual + 1}.`
   // Opcional: a produção esperada também pode ser informada a cada safra, na recomendação.
   if (f.produtividade !== null && f.produtividade <= 0) e.produtividade = 'A produtividade deve ser maior que zero.'
   return e
@@ -104,11 +107,11 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
       fazendaId: base.fazendaId,
       nome: f.nome.trim(),
       areaHa: f.areaHa!,
-      espacamentoEntreLinhasM: f.entreLinhas!,
-      espacamentoEntrePlantasM: f.entrePlantas!,
+      espacamentoEntreLinhasM: f.entreLinhas,
+      espacamentoEntrePlantasM: f.entrePlantas,
       especie: f.especie,
       variedade: f.variedade.trim() || undefined,
-      anoPlantio: f.anoPlantio!,
+      anoPlantio: f.anoPlantio,
       fase: f.fase,
       irrigado: f.irrigado,
       produtividadeEsperadaScHa: f.produtividade,
@@ -136,11 +139,11 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
             aoMudar={(v) => setF({ ...f, especie: v as Especie })}
           />
           <div>
-            <CampoNumerico rotulo="Espaçamento entre linhas" unidade="m" valor={f.entreLinhas} aoMudar={(v) => setF({ ...f, entreLinhas: v })} />
+            <CampoNumerico rotulo="Espaçamento entre linhas" unidade="m, opcional" valor={f.entreLinhas} aoMudar={(v) => setF({ ...f, entreLinhas: v })} />
             <Erro msg={erros.entreLinhas} />
           </div>
           <div>
-            <CampoNumerico rotulo="Espaçamento entre plantas" unidade="m" valor={f.entrePlantas} aoMudar={(v) => setF({ ...f, entrePlantas: v })} />
+            <CampoNumerico rotulo="Espaçamento entre plantas" unidade="m, opcional" valor={f.entrePlantas} aoMudar={(v) => setF({ ...f, entrePlantas: v })} />
             <Erro msg={erros.entrePlantas} />
           </div>
           <div className="flex flex-col justify-end text-sm text-texto-suave">
@@ -148,7 +151,7 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
           </div>
           <CampoTexto rotulo="Variedade (opcional)" valor={f.variedade} aoMudar={(v) => setF({ ...f, variedade: v })} />
           <div>
-            <CampoNumerico rotulo="Ano de plantio" valor={f.anoPlantio} aoMudar={(v) => setF({ ...f, anoPlantio: v })} />
+            <CampoNumerico rotulo="Ano de plantio (opcional)" valor={f.anoPlantio} aoMudar={(v) => setF({ ...f, anoPlantio: v })} />
             <Erro msg={erros.anoPlantio} />
           </div>
           <CampoSelecao

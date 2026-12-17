@@ -78,14 +78,17 @@ test('laudo da fazenda com 4 amostras e recomendação pela média, como a plani
   await foto(page, 'lacunas-1-laudo-da-fazenda', isMobile)
   await page.getByRole('button', { name: 'Salvar laudo e ver recomendação' }).click()
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recomendação pela média · Fazenda da média')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recomendação da fazenda · Fazenda da média')
+  // A recomendação abre por talhão (planilha 2); a média da planilha 1 é uma opção
+  await page.getByRole('button', { name: 'Média da propriedade' }).click()
   await expect(page.getByLabel('Método')).toHaveValue('salmo-balanco')
   await expect(page.getByText('Laudo médio (4 amostras)')).toBeVisible()
-  await expect(page.getByText(/fora da média\): Café - Esqueletada/)).toBeVisible()
+  await expect(page.getByText(/fora da recomendação\): Café - Esqueletada/)).toBeVisible()
   // K médio 1,9 mmolc; T médio 57,9 mmolc → K na CTC = 1,9 ÷ 57,9 = 3,3%
   await expect(page.getByRole('definition').first()).toHaveText('3,3%')
 
   await page.getByLabel(/^Produção esperada nesta safra/).fill('30')
+  await page.getByText('Converter em produto').click()
   await page.getByLabel('Produto para P₂O₅').selectOption({ label: 'Fonte de P teste (20%)' })
   await page.getByLabel('Produto para B').selectOption({ label: 'Fonte de B teste (10%)' })
   const linha = (n: RegExp) => page.getByRole('table').getByRole('row', { name: n })
@@ -103,9 +106,9 @@ test('laudo da fazenda com 4 amostras e recomendação pela média, como a plani
   await page.getByRole('button', { name: /De onde sai/ }).first().click() // o primeiro cartão é o do calcário
   await expect(page.getByText('Calcário da propriedade (média das amostras)')).toBeVisible()
 
-  // Grava a média em cada talhão; o total da safra soma os 4 talhões
+  // Grava a média em cada talhão e abre o relatório da fazenda; o total da safra soma os 4 talhões
   await page.getByRole('button', { name: 'Usar a média em todos os talhões' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produtor da média')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Adubação do café · Fazenda da média')
   const compras = page.getByRole('region', { name: /Compras da safra/ })
   await expect(compras).toContainText('53,04 t') // 4 × 2,04 × 6,5
   await expect(compras).toContainText('11.960 kg') // ureia: 207 ÷ 45% = 460 kg/ha × 6,5 × 4
@@ -113,6 +116,9 @@ test('laudo da fazenda com 4 amostras e recomendação pela média, como a plani
   await expect(compras).toContainText('2.576 kg') // fonte de P: 99 × 6,5 = 644 × 4
   await expect(compras).toContainText('260 kg') // fonte de B: 10 × 6,5 = 65 × 4
   await expect(compras.getByRole('note')).toContainText('Café - Esqueletada')
+  await expect(page.getByText(/dose única da propriedade \(média de 4 amostras\)/).first()).toBeVisible()
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produtor da média')
 
   // No talhão: saturação na CTC, relações e os dados extras do laudo
   await page.getByRole('link', { name: /Café - Terreiro/ }).click()

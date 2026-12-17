@@ -63,7 +63,7 @@ export function RelatorioProdutor() {
           <p className="text-sm opacity-90">Safra {r.safra}</p>
           {r.media && <p className="mt-1 text-sm opacity-90">Dose única da propriedade: média de {r.media.amostras} amostras ({r.media.talhoes.join(', ')})</p>}
           <p className="mt-1 text-sm opacity-90">
-            {produtor.nome} · {talhao.areaHa.toLocaleString('pt-BR')} ha · {r.plantasPorHa.toLocaleString('pt-BR')} plantas/ha
+            {produtor.nome} · {talhao.areaHa.toLocaleString('pt-BR')} ha{r.plantasPorHa !== null && ` · ${r.plantasPorHa.toLocaleString('pt-BR')} plantas/ha`}
           </p>
         </div>
       </header>
@@ -108,7 +108,7 @@ export function RelatorioProdutor() {
   )
 }
 
-function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa: number }) {
+export function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa: number }) {
   const [aberto, setAberto] = useState(false)
   const pendente = item.dose === null
   return (
@@ -121,7 +121,9 @@ function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa: number
               <p className="text-sm text-texto-suave">Em definição com seu técnico.</p>
             ) : item.produto ? (
               <>
-                <p className="text-2xl font-semibold text-marca-700">{formatarNumero(item.produto.gPlanta, 0)} g por planta</p>
+                <p className="text-2xl font-semibold text-marca-700">
+                  {item.produto.gPlanta === null ? `${item.produto.kgHa.toLocaleString('pt-BR')} kg/ha` : `${formatarNumero(item.produto.gPlanta, 0)} g por planta`}
+                </p>
                 <p className="text-sm text-texto-suave">
                   de {item.produto.nome} no ano · {item.produto.kgTotal.toLocaleString('pt-BR')} kg no talhão
                 </p>
@@ -144,7 +146,7 @@ function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa: number
             {item.produto.parcelas.map((p, n) => (
               <div key={n} className="rounded-lg bg-marca-50 p-2">
                 <p className="text-xs text-texto-suave">{n + 1}ª parcela</p>
-                <p className="font-semibold">{formatarNumero(p.gPlanta, 0)} g</p>
+                <p className="font-semibold">{p.gPlanta === null ? `${p.kgHa.toLocaleString('pt-BR')} kg/ha` : `${formatarNumero(p.gPlanta, 0)} g`}</p>
               </div>
             ))}
           </div>
@@ -167,7 +169,7 @@ function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa: number
   )
 }
 
-function Barra({ rotulo, atual, alvo, explicacao, ruim }: { rotulo: string; atual: number | null; alvo?: number; explicacao: string; ruim?: boolean }) {
+export function Barra({ rotulo, atual, alvo, explicacao, ruim }: { rotulo: string; atual: number | null; alvo?: number; explicacao: string; ruim?: boolean }) {
   const pct = Math.max(0, Math.min(100, atual ?? 0))
   return (
     <div>

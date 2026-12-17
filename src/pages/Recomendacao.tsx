@@ -8,11 +8,11 @@ import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { AConferir } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CamposParametros } from '@/components/ParametrosRecomendacao'
+import { CamposParametros, ConverterEmProduto, parametrosIniciais } from '@/components/ParametrosRecomendacao'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
-import { gerarRecomendacao, PARAMETROS_INICIAIS, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
+import { gerarRecomendacao, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
 import { formatarNumero } from '@/lib/utils'
 
 export function Recomendacao() {
@@ -31,7 +31,7 @@ export function Recomendacao() {
   // Sem escolha do técnico: laudo com P resina abre no método do Salmo; Mehlich-1, na 5ª Aproximação.
   const metodoId = metodoEscolhido ?? (analise?.extratorP === 'resina' ? 'salmo-balanco' : 'quinta-aproximacao-mg')
 
-  const [params, setParams] = useState<ParametrosRecomendacao>(PARAMETROS_INICIAIS)
+  const [params, setParams] = useState<ParametrosRecomendacao>(parametrosIniciais)
 
   const metodo = metodos.find((m) => m.id === metodoId) ?? metodos[0]
   const resultado = useMemo(
@@ -66,7 +66,7 @@ export function Recomendacao() {
         descricao={`${ctx.produtor.nome} · safra ${analise.safra} · ${metodo.nome}`}
       />
 
-      {/* Parâmetros: tudo numa faixa, recalcula na hora */}
+      {/* Só o que muda a dose; os produtos ficam recolhidos abaixo do resultado (no celular, o resultado aparece sem rolar) */}
       <Card className="mb-4">
         <CardContent className="grid grid-cols-2 gap-3 pt-4 md:grid-cols-4">
           <CamposParametros
@@ -78,6 +78,7 @@ export function Recomendacao() {
             produtos={produtos}
             prodCadastro={ctx.talhao.produtividadeEsperadaScHa}
             teorP={analise.camada0a20.P}
+            parte="principais"
           />
         </CardContent>
       </Card>
@@ -87,17 +88,6 @@ export function Recomendacao() {
           <CardContent className="flex flex-wrap items-center gap-2 pt-4 text-sm">
             <AConferir motivo="Pergunta 26 para o Salmo" />
             Talhão esqueletado nesta safra. O método ainda não diz como a dose muda: informe a produção esperada (pode ser zero) e confira com o Salmo.
-          </CardContent>
-        </Card>
-      )}
-
-      {resultado.interpretacao.length > 0 && (
-        <Card className="mb-4">
-          <CardHeader>
-            <CardTitle>Como está o solo (0–20 cm)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ClassesSolo itens={resultado.interpretacao} />
           </CardContent>
         </Card>
       )}
@@ -137,7 +127,7 @@ export function Recomendacao() {
             </tbody>
           </table>
           <p className="mt-2 text-xs text-texto-suave">
-            {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha
+            {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa === null ? 'sem espaçamento (sem g/planta)' : `${resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha`}
             {metodo.parcelamento ? (
               <>
                 {' '}
@@ -150,6 +140,28 @@ export function Recomendacao() {
           </p>
         </CardContent>
       </Card>
+
+      <ConverterEmProduto
+        metodo={metodo}
+        metodos={metodos}
+        aoMudarMetodo={setMetodoId}
+        params={params}
+        setParams={setParams}
+        produtos={produtos}
+        prodCadastro={ctx.talhao.produtividadeEsperadaScHa}
+        teorP={analise.camada0a20.P}
+      />
+
+      {resultado.interpretacao.length > 0 && (
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle>Como está o solo (0–20 cm)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ClassesSolo itens={resultado.interpretacao} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Cada item: de onde sai */}
       <div className="grid gap-3 md:grid-cols-2">

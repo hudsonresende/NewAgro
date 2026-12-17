@@ -22,7 +22,7 @@ export function Talhao() {
 
   if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
   const { talhao, produtor } = ctx
-  const plantas = Math.round((talhao.areaHa * 10000) / (talhao.espacamentoEntreLinhasM * talhao.espacamentoEntrePlantasM))
+  const plantas = talhao.espacamentoEntreLinhasM && talhao.espacamentoEntrePlantasM ? Math.round((talhao.areaHa * 10000) / (talhao.espacamentoEntreLinhasM * talhao.espacamentoEntrePlantasM)) : null
   const alvo = { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId }
 
   return (
@@ -53,8 +53,8 @@ export function Talhao() {
       <Card className="mb-4">
         <CardContent className="grid grid-cols-2 gap-3 pt-4 text-sm md:grid-cols-4">
           <Dado rotulo="Área" valor={`${talhao.areaHa.toLocaleString('pt-BR')} ha`} />
-          <Dado rotulo="Espaçamento" valor={`${talhao.espacamentoEntreLinhasM} × ${talhao.espacamentoEntrePlantasM} m`} />
-          <Dado rotulo="Plantas (estimado)" valor={plantas.toLocaleString('pt-BR')} />
+          <Dado rotulo="Espaçamento" valor={plantas === null ? 'não informado' : `${talhao.espacamentoEntreLinhasM} × ${talhao.espacamentoEntrePlantasM} m`} />
+          <Dado rotulo="Plantas (estimado)" valor={plantas?.toLocaleString('pt-BR') ?? '–'} />
           <Dado rotulo="Produtividade esperada" valor={talhao.produtividadeEsperadaScHa ? `${talhao.produtividadeEsperadaScHa} sc/ha` : '–'} />
         </CardContent>
       </Card>

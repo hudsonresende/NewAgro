@@ -59,11 +59,13 @@ export interface Talhao {
   fazendaId: Id
   nome: string
   areaHa: number
-  espacamentoEntreLinhasM: number
-  espacamentoEntrePlantasM: number
+  /** Espaçamento (m). null = não informado: o talhão pode ser criado direto no laudo, só com nome, área e fase. Sem ele não há g/planta. */
+  espacamentoEntreLinhasM: number | null
+  espacamentoEntrePlantasM: number | null
   especie: Especie
   variedade?: string
-  anoPlantio: number
+  /** null = não informado. */
+  anoPlantio: number | null
   fase: Fase
   irrigado: boolean
   produtividadeEsperadaScHa: number | null
