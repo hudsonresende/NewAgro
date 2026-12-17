@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { analises, produtos, talhoes } from '@/data/mock'
+import { quintaAproximacaoMG } from './metodos/quinta-aproximacao-mg'
+import { gerarRecomendacao, type ParametrosRecomendacao } from './recomendacao'
+
+const params: ParametrosRecomendacao = {
+  prnt: 100,
+  modoCalcario: 'superficie',
+  nFoliar: 28,
+  classeP: 1,
+  produtoN: 'pr-ureia',
+  produtoK: 'pr-kcl',
+}
+const analise = analises.find((a) => a.id === 'a1')!
+const talhao = talhoes.find((t) => t.id === 't1')!
+const item = (r: ReturnType<typeof gerarRecomendacao>, id: string) => r.itens.find((i) => i.id === id)!
+
+describe('gerarRecomendacao (5ª Aproximação)', () => {
+  const r = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, params, produtos)
+
+  it('calagem: NC = T × (60 − V) / 100 × 100/PRNT × 0,5', () => {
+    // K = 85/391; SB = 2,1 + 0,6 + 0,2174 = 2,9174; T = 7,1174; V = 40,99%
+    expect(item(r, 'calagem').dose).toBeCloseTo(0.68, 2)
+  })
+
+  it('gessagem: Ca 0,4 na camada 20–40 dispara; dose = 25% da NC', () => {
+    expect(item(r, 'gessagem').dose).toBeCloseTo(0.17, 2)
+  })
+
+  it('N: 35 sc/ha e 28 g/kg na folha → 220 kg/ha → ureia 489 kg/ha', () => {
+    const n = item(r, 'N')
+    expect(n.dose).toBe(220)
+    expect(n.produto?.kgHa).toBe(489)
+    expect(r.plantasPorHa).toBe(4082)
+    expect(n.produto?.gPlanta).toBeCloseTo(119.8, 1)
+    expect(n.produto?.parcelas?.map((p) => p.percentual)).toEqual([40, 30, 30])
+  })
+
+  it('P: classe "baixo" e 35 sc/ha → 40 kg P₂O₅/ha', () => {
+    expect(item(r, 'P2O5').dose).toBe(40)
+  })
+
+  it('K₂O fica null e a conferir (tabela ainda não conferida)', () => {
+    const k = item(r, 'K2O')
+    expect(k.dose).toBeNull()
+    expect(k.aConferir).toBe(true)
+  })
+
+  it('sem análise foliar, N não é inventado', () => {
+    const semFoliar = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, nFoliar: null }, produtos)
+    expect(item(semFoliar, 'N').dose).toBeNull()
+  })
+
+  it('PRNT menor aumenta a dose de calcário', () => {
+    const r80 = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, prnt: 80 }, produtos)
+    expect(item(r80, 'calagem').dose!).toBeGreaterThan(item(r, 'calagem').dose!)
+  })
+})

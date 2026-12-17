@@ -132,6 +132,12 @@ export const quintaAproximacaoMG: ConfigMetodo = {
       aConferir: true,
     },
   ],
+  parcelamento: {
+    percentuais: [40, 30, 30],
+    epoca: 'Durante o período chuvoso, a cada 50–60 dias',
+    fonte: 'Exemplo citado na pesquisa (N e K em 3 ou 4 parcelas)',
+    aConferir: true,
+  },
 }
 
 export const METODOS_OFICIAIS: ConfigMetodo[] = [quintaAproximacaoMG]

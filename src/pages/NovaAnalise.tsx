@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useSessao } from '@/auth/sessao'
+import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, Input } from '@/components/ui/input'
@@ -34,8 +35,9 @@ export function NovaAnalise() {
   const [c2, setC2] = useState<CamadaSolo>(vazia)
 
   async function salvar() {
+    const id = crypto.randomUUID()
     await repositorio.salvarAnalise({
-      id: crypto.randomUUID(),
+      id,
       empresaId: empresa.id,
       talhaoId,
       safra,
@@ -45,7 +47,7 @@ export function NovaAnalise() {
       criadoPor: usuario.id,
       criadoEm: new Date().toISOString(),
     })
-    navegar(`/talhoes/${talhaoId}`)
+    navegar(`/talhoes/${talhaoId}/recomendacao?analise=${id}`)
   }
 
   return (
@@ -59,11 +61,11 @@ export function NovaAnalise() {
         <Camada titulo="Camada 0–20 cm" valor={c1} aoMudar={setC1} />
         <Camada titulo="Camada 20–40 cm" valor={c2} aoMudar={setC2} />
       </div>
-      <div className="sticky bottom-20 mt-4 flex justify-end md:bottom-4">
+      <BarraAcoes info="Os índices são recalculados a cada valor digitado.">
         <Button tamanho="lg" onClick={salvar}>
-          Salvar análise
+          Salvar e ver recomendação
         </Button>
-      </div>
+      </BarraAcoes>
     </>
   )
 }
