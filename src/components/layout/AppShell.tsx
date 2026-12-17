@@ -1,4 +1,4 @@
-import { Building2, FlaskConical, Home, Palette, Settings, ShieldCheck, Users } from 'lucide-react'
+import { Building2, FlaskConical, Home, Menu, Package, Palette, Settings, ShieldCheck, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
@@ -14,19 +14,24 @@ interface ItemMenu {
   mobile: boolean
 }
 
-export function AppShell() {
-  const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa } = useSessao()
+export function useItensMenu(): ItemMenu[] {
+  const { usuario } = useSessao()
   const pode = usePode()
-
   const itens: ItemMenu[] = [
     { para: '/', rotulo: 'Início', icone: Home, visivel: true, mobile: true },
     { para: '/produtores', rotulo: 'Produtores', icone: Users, visivel: pode('ver', 'produtor'), mobile: true },
     { para: '/metodos', rotulo: 'Métodos', icone: FlaskConical, visivel: pode('ver', 'metodo'), mobile: true },
+    { para: '/produtos', rotulo: 'Produtos', icone: Package, visivel: pode('ver', 'produto'), mobile: false },
     { para: '/empresa', rotulo: 'Empresa', icone: Building2, visivel: pode('editar', 'empresa'), mobile: false },
     { para: '/admin', rotulo: 'Plataforma', icone: ShieldCheck, visivel: usuario.adminPlataforma, mobile: false },
     { para: '/design', rotulo: 'Componentes', icone: Palette, visivel: true, mobile: false },
   ]
-  const visiveis = itens.filter((i) => i.visivel)
+  return itens.filter((i) => i.visivel)
+}
+
+export function AppShell() {
+  const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa } = useSessao()
+  const visiveis = useItensMenu()
 
   return (
     <div className="flex h-full">
@@ -104,9 +109,36 @@ export function AppShell() {
                 {i.rotulo}
               </NavLink>
             ))}
+          <NavLink
+            to="/mais"
+            className={({ isActive }) => cn('flex flex-1 flex-col items-center gap-0.5 py-2 text-xs', isActive ? 'text-marca-700' : 'text-texto-suave')}
+          >
+            <Menu className="size-5" />
+            Mais
+          </NavLink>
         </nav>
       </div>
     </div>
+  )
+}
+
+/** Página "Mais" do celular: o que não cabe na barra inferior. */
+export function Mais() {
+  const itens = useItensMenu().filter((i) => !i.mobile)
+  const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa } = useSessao()
+  return (
+    <>
+      <h1 className="mb-4 text-xl font-semibold">Mais</h1>
+      <nav className="mb-4 flex flex-col divide-y divide-borda rounded-cartao border border-borda bg-superficie">
+        {itens.map((i) => (
+          <NavLink key={i.para} to={i.para} className="flex items-center gap-3 px-4 py-3">
+            <i.icone className="size-4 text-texto-suave" />
+            {i.rotulo}
+          </NavLink>
+        ))}
+      </nav>
+      <SeletorSimulado usuarioId={usuario.id} empresaId={empresa.id} empresas={empresasDoUsuario} trocarUsuario={trocarUsuario} trocarEmpresa={trocarEmpresa} />
+    </>
   )
 }
 

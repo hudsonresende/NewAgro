@@ -22,6 +22,8 @@ export const quintaAproximacaoMG: ConfigMetodo = {
     // V% alvo de 60% (alguns autores usam 50%): confirmar com o Salmo.
     v2: 60,
     fatorP: { superficie: 0.5, incorporado20cm: 1.0, incorporado30cm: 1.5 },
+    aConferir: true,
+    observacao: 'V% alvo de 60% a confirmar com o Salmo (alguns autores usam 50%).',
   },
   gessagem: {
     gatilhos: { caMax: 0.4, alMin: 0.5, mMin: 30 },

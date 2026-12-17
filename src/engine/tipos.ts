@@ -52,12 +52,18 @@ export interface ConfigMetodo {
   fonte: string
   /** Métodos oficiais vêm da plataforma e não podem ser editados, só copiados. */
   oficial: boolean
+  /** Empresa dona da cópia; ausente nos métodos oficiais. */
+  empresaId?: string
+  /** De qual método esta cópia saiu. */
+  copiadoDe?: string
   calagem: {
     metodo: 'saturacao-bases'
     /** V% desejado */
     v2: number
     /** fator p por modo de aplicação */
     fatorP: { superficie: number; incorporado20cm: number; incorporado30cm: number }
+    aConferir?: boolean
+    observacao?: string
   }
   gessagem: {
     /** Gatilhos na camada 20–40 cm (qualquer um dispara). */

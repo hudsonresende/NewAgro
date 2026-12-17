@@ -22,3 +22,8 @@ Contexto de negócio completo: `conhecimento/agro-salmo-contexto.md` (arquivos d
 
 ## Comandos
 - `npm run dev` · `npm run build` · `npm test` · `npm run lint`
+
+## Testes
+- Unitários (Vitest): `npm test`. Motor, validações e permissões.
+- Ponta a ponta (Playwright, PC e celular): `npm run test:e2e`. Usa o Chrome instalado; sem ele, defina `CHROME_PATH`.
+- Toda funcionalidade nova entra com teste ponta a ponta do fluxo e, quando houver regra, teste unitário. Números esperados nos testes vêm de conta feita à mão (comentada no teste).

@@ -15,7 +15,7 @@ for (const c of casos) {
     await entrarComo(page, c.usuario)
     await page.goto('/produtores')
     await entrarComo(page, c.usuario)
-    await expect(page.locator('main a[href^="/produtores/"]')).toHaveCount(c.produtores)
+    await expect(page.locator('main a[href^="/produtores/p"]')).toHaveCount(c.produtores)
 
     await page.goto('/talhoes/t1')
     await entrarComo(page, c.usuario)

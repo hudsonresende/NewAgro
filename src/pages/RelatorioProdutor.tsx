@@ -92,7 +92,7 @@ export function RelatorioProdutor() {
         </section>
 
         <footer className="text-xs text-texto-suave">
-          Método: 5ª Aproximação – MG ({rec.metodoVersao}). Gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
+          Método: {r.metodoNome ?? rec.metodoId} ({rec.metodoVersao}). Gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
           {rec.enviadoEm && ` · enviado em ${new Date(rec.enviadoEm).toLocaleDateString('pt-BR')}`}. Protótipo com dados fictícios.
         </footer>
       </main>

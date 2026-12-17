@@ -23,6 +23,8 @@ export interface ParametrosRecomendacao {
   /** Produto usado para cada nutriente. */
   produtoN: string
   produtoK: string
+  /** Produto para o fósforo; null = só a dose do nutriente. */
+  produtoP?: string | null
 }
 
 export type Nutriente = 'calagem' | 'gessagem' | 'N' | 'P2O5' | 'K2O'
@@ -53,6 +55,7 @@ export interface ItemRecomendacao {
 export interface ResultadoRecomendacao {
   metodoId: string
   metodoVersao: string
+  metodoNome: string
   plantasPorHa: number
   /** V% alvo do método usado (para o gráfico do relatório). */
   v2Alvo: number
@@ -104,8 +107,8 @@ export function gerarRecomendacao(
         : nc === 0
           ? 'Não precisa de calcário: o solo já está com a saturação por bases desejada.'
           : `Aplicar ${nc.toLocaleString('pt-BR')} t/ha de calcário (PRNT ${params.prnt}%).`,
-    aConferir: true,
-    observacao: `V% alvo de ${v2}% a confirmar com o Salmo (alguns autores usam 50%).`,
+    aConferir: !!metodo.calagem.aConferir,
+    observacao: metodo.calagem.observacao,
     passos: [
       ...d1.passos.filter((x) => ['sb', 'ctc-t', 'v'].includes(x.id)),
       {
@@ -117,7 +120,7 @@ export function gerarRecomendacao(
         unidade: 't/ha',
         explicacao: `O calcário serve para subir a saturação por bases de ${d1.V === null ? '?' : arred(d1.V, 1)}% para ${v2}%. O fator p = ${p} corresponde à forma de aplicação escolhida.`,
         fonte: metodo.fonte,
-        aConferir: true,
+        aConferir: !!metodo.calagem.aConferir,
       },
     ],
   })
@@ -231,6 +234,9 @@ export function gerarRecomendacao(
         fonte: tabP.fonte,
         aConferir: true,
       },
+      produtoId: params.produtoP ?? undefined,
+      garantia: 'P2O5',
+      parcelar: false,
       tabelaAConferir: true,
       observacao: 'A classe de P foi escolhida pelo técnico; a classificação automática por argila/P-rem será cadastrada.',
     }),
@@ -270,7 +276,7 @@ export function gerarRecomendacao(
     }),
   )
 
-  return { metodoId: metodo.id, metodoVersao: metodo.versao, plantasPorHa: plantas, v2Alvo: v2, safra: analise.safra, itens, derivados0a20: d1, derivados20a40: d2 }
+  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, v2Alvo: v2, safra: analise.safra, itens, derivados0a20: d1, derivados20a40: d2 }
 
   function itemNutriente(o: {
     id: Nutriente
@@ -280,7 +286,9 @@ export function gerarRecomendacao(
     semDado: string
     passo?: Passo
     produtoId?: string
-    garantia?: 'N' | 'K2O'
+    garantia?: 'N' | 'K2O' | 'P2O5'
+    /** false = aplicar de uma vez (ex.: fósforo). */
+    parcelar?: boolean
     tabelaAConferir: boolean
     observacao?: string
   }): ItemRecomendacao {
@@ -298,7 +306,7 @@ export function gerarRecomendacao(
         entradas: { dose: o.dose, [`garantia (%)`]: garantia, 'plantas/ha': plantas },
         resultado: kgHa,
         unidade: 'kg/ha de produto',
-        explicacao: `${prodInfo.nome} tem ${garantia}% de ${o.garantia === 'N' ? 'N' : 'K₂O'}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare, ou ${gPlanta} g por planta no ano.`,
+        explicacao: `${prodInfo.nome} tem ${garantia}% de ${{ N: 'N', K2O: 'K₂O', P2O5: 'P₂O₅' }[o.garantia!]}. Para entregar ${o.dose} kg do nutriente são necessários ${kgHa} kg do produto por hectare, ou ${gPlanta} g por planta no ano.`,
       })
       const parc = metodo.parcelamento
       produto = {
@@ -307,7 +315,7 @@ export function gerarRecomendacao(
         kgHa,
         kgTotal: arred(kgHa * talhao.areaHa, 0),
         gPlanta,
-        parcelas: parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
+        parcelas: o.parcelar === false ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
       }
     }
     return {
