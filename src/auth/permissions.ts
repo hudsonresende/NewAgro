@@ -98,7 +98,8 @@ export interface AlvoAcesso {
 
 /**
  * Única função que decide acesso. Admin da plataforma pode tudo.
- * Escopo "carteira" só libera dados cujo tecnicoId é o do usuário (ou sem dono definido).
+ * Escopo "carteira" só libera dados cujo tecnicoId é o do usuário, de um técnico que ele atende
+ * (vinculo.carteiraDe) ou sem dono definido.
  */
 export function pode(ctx: ContextoAcesso, acao: Acao, recurso: Recurso, alvo: AlvoAcesso = {}): boolean {
   if (ctx.usuario.adminPlataforma) return true
@@ -112,6 +113,6 @@ export function pode(ctx: ContextoAcesso, acao: Acao, recurso: Recurso, alvo: Al
   return papel.permissoes.some((p) => {
     if (p.recurso !== recurso || p.acao !== acao) return false
     if (p.escopo === 'empresa') return true
-    return alvo.tecnicoId === undefined || alvo.tecnicoId === ctx.usuario.id
+    return alvo.tecnicoId === undefined || alvo.tecnicoId === ctx.usuario.id || (vinculo.carteiraDe ?? []).includes(alvo.tecnicoId)
   })
 }

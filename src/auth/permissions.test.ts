@@ -31,6 +31,13 @@ describe('pode()', () => {
     expect(pode(ctx('leitura', true), 'ver', 'produtor', { empresaId: 'e2' })).toBe(true)
   })
 
+  it('assistente lança análise na carteira do técnico que atende, e só nela', () => {
+    const c = { ...ctx('assistente'), usuario: { ...usuario('assistente'), vinculos: [{ empresaId: 'e1', papelId: 'assistente', carteiraDe: ['u-tec1'] }] } }
+    expect(pode(c, 'criar', 'analise', { empresaId: 'e1', tecnicoId: 'u-tec1' })).toBe(true)
+    expect(pode(c, 'criar', 'analise', { empresaId: 'e1', tecnicoId: 'u-tec2' })).toBe(false)
+    expect(pode(c, 'enviar', 'recomendacao', { empresaId: 'e1', tecnicoId: 'u-tec1' })).toBe(false)
+  })
+
   it('leitura não edita', () => {
     expect(pode(ctx('leitura'), 'editar', 'talhao')).toBe(false)
     expect(pode(ctx('leitura'), 'ver', 'talhao')).toBe(true)

@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
@@ -24,6 +24,14 @@ type CampoNumericoProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 
 /** Campo numérico com rótulo e unidade. Abre teclado numérico no celular e aceita vírgula. */
 export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ...props }: CampoNumericoProps) {
   const id = useId()
+  // Guarda o texto digitado: "1," ainda não é número, mas não pode sumir enquanto a pessoa digita.
+  const [texto, setTexto] = useState(valor === null ? '' : String(valor).replace('.', ','))
+  useEffect(() => {
+    const atual = texto.replace(',', '.').trim()
+    const numeroAtual = atual === '' ? null : Number(atual)
+    if (numeroAtual !== valor) setTexto(valor === null ? '' : String(valor).replace('.', ','))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valor])
   return (
     <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
       <span className="text-xs font-medium text-texto-suave">
@@ -32,11 +40,14 @@ export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ...p
       <Input
         id={id}
         inputMode="decimal"
-        value={valor === null ? '' : String(valor).replace('.', ',')}
+        value={texto}
         onChange={(e) => {
-          const texto = e.target.value.replace(',', '.').trim()
-          if (texto === '') return aoMudar(null)
-          const n = Number(texto)
+          const digitado = e.target.value
+          if (!/^-?[0-9]*[.,]?[0-9]*$/.test(digitado)) return
+          setTexto(digitado)
+          const normalizado = digitado.replace(',', '.').trim()
+          if (normalizado === '' || normalizado === '-') return aoMudar(null)
+          const n = Number(normalizado)
           if (!Number.isNaN(n)) aoMudar(n)
         }}
         {...props}

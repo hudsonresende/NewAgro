@@ -13,7 +13,7 @@ export const usuarios: Usuario[] = [
   { id: 'u-admin', nome: 'Admin da plataforma', email: 'admin@newagro.test', adminPlataforma: true, vinculos: [{ empresaId: 'e1', papelId: 'admin-empresa' }, { empresaId: 'e2', papelId: 'admin-empresa' }] },
   { id: 'u-tec1', nome: 'Técnico A', email: 'tecnico.a@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'tecnico' }] },
   { id: 'u-tec2', nome: 'Técnico B', email: 'tecnico.b@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'tecnico' }] },
-  { id: 'u-assist', nome: 'Assistente C', email: 'assistente.c@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'assistente' }] },
+  { id: 'u-assist', nome: 'Assistente C', email: 'assistente.c@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'assistente', carteiraDe: ['u-tec1'] }] },
   { id: 'u-coop', nome: 'Gestor D', email: 'gestor.d@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e2', papelId: 'admin-empresa' }] },
 ]
 

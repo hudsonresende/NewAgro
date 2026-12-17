@@ -26,6 +26,8 @@ export interface Usuario {
 export interface Vinculo {
   empresaId: Id
   papelId: Id
+  /** Para papéis com escopo "carteira" que atendem outros técnicos (ex.: assistente): ids desses técnicos. */
+  carteiraDe?: Id[]
 }
 
 export interface Produtor {
