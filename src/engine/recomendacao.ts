@@ -5,11 +5,12 @@
  * e devolve itens com memória de cálculo. Quando falta um número com fonte, o item sai
  * com valor null e aConferir: true. Nada é inventado.
  */
+import { teorEm } from '@/domain/laudo'
 import type { AnaliseSolo, Produto, Talhao } from '@/domain/types'
 import { calcularDerivados } from './derivados'
 import { interpretarSolo, type ResultadoInterpretacao } from './interpretacao'
 import { consultarTabela } from './tabela'
-import type { ConfigMetodo, Passo } from './tipos'
+import type { ConfigMetodo, FaixaV2, NutrienteBalanco, Passo, RegraBalanco } from './tipos'
 
 export type ModoAplicacaoCalcario = 'superficie' | 'incorporado20cm' | 'incorporado30cm'
 
@@ -26,9 +27,22 @@ export interface ParametrosRecomendacao {
   produtoK: string
   /** Produto para o fósforo; null = só a dose do nutriente. */
   produtoP?: string | null
+  /** Produção esperada nesta safra (sc/ha). Ausente = a do cadastro do talhão; null = não informada. */
+  produtividade?: number | null
 }
 
-export type Nutriente = 'calagem' | 'gessagem' | 'N' | 'P2O5' | 'K2O'
+export type Nutriente = 'calagem' | 'gessagem' | NutrienteBalanco
+
+/** V% alvo do método para a CTC da análise. */
+export function v2DoMetodo(calagem: ConfigMetodo['calagem'], T: number | null): { v2: number | null; faixa?: FaixaV2 } {
+  if (!calagem.v2PorCTC?.length) return { v2: calagem.v2 }
+  if (T === null) return { v2: null }
+  const faixa = calagem.v2PorCTC.find((f) => (f.ctcMin === null || T >= f.ctcMin) && (f.ctcMax === null || T < f.ctcMax || (!!f.maxInclusivo && T === f.ctcMax)))
+  return { v2: faixa?.v2 ?? null, faixa }
+}
+
+const textoFaixa = (f: FaixaV2) =>
+  f.ctcMin === null ? `CTC abaixo de ${f.ctcMax}` : f.ctcMax === null ? `CTC acima de ${f.ctcMin}` : `CTC de ${f.ctcMin} a ${f.ctcMax}${f.maxInclusivo ? ' (inclusive)' : ''}`
 
 export interface ProdutoAplicado {
   produtoId: string
@@ -95,12 +109,43 @@ export function gerarRecomendacao(
   const itens: ItemRecomendacao[] = []
 
   // 1. Calagem por saturação por bases
-  const p = metodo.calagem.fatorP[FATOR_P[params.modoCalcario]]
-  const v2 = metodo.calagem.v2
+  const usaModo = metodo.calagem.usaModoAplicacao !== false
+  const usaPRNT = metodo.calagem.usaPRNT !== false
+  const p = usaModo ? metodo.calagem.fatorP[FATOR_P[params.modoCalcario]] : 1
+  const prnt = usaPRNT ? params.prnt : 100
+  const { v2, faixa: faixaV2 } = v2DoMetodo(metodo.calagem, d1.T)
   let nc: number | null = null
-  if (d1.T !== null && d1.V !== null && params.prnt > 0) {
-    nc = d1.V >= v2 ? 0 : arred(((d1.T * (v2 - d1.V)) / 100) * (100 / params.prnt) * p)
+  if (d1.T !== null && d1.V !== null && v2 !== null && prnt > 0) {
+    nc = d1.V >= v2 ? 0 : arred(((d1.T * (v2 - d1.V)) / 100) * (100 / prnt) * p)
   }
+  const passosCalagem: Passo[] = [...d1.passos.filter((x) => ['sb', 'ctc-t', 'v'].includes(x.id))]
+  if (faixaV2 || metodo.calagem.v2PorCTC?.length) {
+    passosCalagem.push({
+      id: 'v2-ctc',
+      titulo: 'V% desejado para esta CTC',
+      formula: 'V₂ pela faixa de CTC (T) do método',
+      entradas: { 'T (cmolc/dm³)': d1.T },
+      resultado: v2,
+      unidade: '%',
+      explicacao: faixaV2 ? `Com ${textoFaixa(faixaV2)} cmolc/dm³, o método pede saturação por bases de ${v2}%. Solos com CTC menor pedem V% maior.` : 'A CTC desta análise não cai em nenhuma faixa do método.',
+      fonte: metodo.fonte,
+      aConferir: !!metodo.calagem.aConferir,
+    })
+  }
+  passosCalagem.push({
+    id: 'nc',
+    titulo: 'Necessidade de calagem (NC)',
+    formula: usaPRNT || usaModo ? 'NC = T × (V₂ − V₁) ÷ 100 × (100 ÷ PRNT) × p' : 'NC = T × (V₂ − V₁) ÷ 100',
+    entradas: usaPRNT || usaModo ? { T: d1.T, 'V₂ (alvo)': v2, 'V₁ (atual)': d1.V, PRNT: prnt, p } : { T: d1.T, 'V₂ (alvo)': v2, 'V₁ (atual)': d1.V },
+    resultado: nc,
+    unidade: 't/ha',
+    explicacao:
+      `O calcário serve para subir a saturação por bases de ${d1.V === null ? '?' : arred(d1.V, 1)}% para ${v2 ?? '?'}%.` +
+      (usaModo ? ` O fator p = ${p} corresponde à forma de aplicação escolhida.` : ' Este método não usa fator de profundidade (considera incorporação em 0–20 cm).') +
+      (usaPRNT ? '' : ' Também não corrige pelo PRNT (considera calcário com PRNT 100%).'),
+    fonte: metodo.fonte,
+    aConferir: !!metodo.calagem.aConferir,
+  })
   itens.push({
     id: 'calagem',
     titulo: 'Calcário',
@@ -111,27 +156,16 @@ export function gerarRecomendacao(
         ? 'Faltam dados da análise para calcular o calcário.'
         : nc === 0
           ? 'Não precisa de calcário: o solo já está com a saturação por bases desejada.'
-          : `Aplicar ${nc.toLocaleString('pt-BR')} t/ha de calcário (PRNT ${params.prnt}%).`,
+          : `Aplicar ${nc.toLocaleString('pt-BR')} t/ha de calcário${usaPRNT ? ` (PRNT ${prnt}%)` : ''}.`,
     aConferir: !!metodo.calagem.aConferir,
     observacao: metodo.calagem.observacao,
-    passos: [
-      ...d1.passos.filter((x) => ['sb', 'ctc-t', 'v'].includes(x.id)),
-      {
-        id: 'nc',
-        titulo: 'Necessidade de calagem (NC)',
-        formula: 'NC = T × (V₂ − V₁) ÷ 100 × (100 ÷ PRNT) × p',
-        entradas: { T: d1.T, 'V₂ (alvo)': v2, 'V₁ (atual)': d1.V, PRNT: params.prnt, p },
-        resultado: nc,
-        unidade: 't/ha',
-        explicacao: `O calcário serve para subir a saturação por bases de ${d1.V === null ? '?' : arred(d1.V, 1)}% para ${v2}%. O fator p = ${p} corresponde à forma de aplicação escolhida.`,
-        fonte: metodo.fonte,
-        aConferir: !!metodo.calagem.aConferir,
-      },
-    ],
+    passos: passosCalagem,
   })
 
-  // 2. Gessagem (gatilhos na camada 20–40 cm)
-  const g = metodo.gessagem.gatilhos
+  // 2. Gessagem (gatilhos na camada 20–40 cm), quando o método recomenda
+  const gess = metodo.gessagem
+  if (gess) {
+  const g = gess.gatilhos
   const c2 = analise.camada20a40
   const motivos = [
     c2.Ca !== null && c2.Ca <= g.caMax ? `Ca ${c2.Ca} ≤ ${g.caMax}` : null,
@@ -139,7 +173,7 @@ export function gerarRecomendacao(
     d2.m !== null && d2.m >= g.mMin ? `m ${arred(d2.m, 1)}% ≥ ${g.mMin}%` : null,
   ].filter(Boolean) as string[]
   const temDados20a40 = c2.Ca !== null || c2.Al !== null
-  const ng = !temDados20a40 ? null : motivos.length === 0 ? 0 : nc === null ? null : arred(nc * metodo.gessagem.fracaoDaNC)
+  const ng = !temDados20a40 ? null : motivos.length === 0 ? 0 : nc === null ? null : arred(nc * gess.fracaoDaNC)
   itens.push({
     id: 'gessagem',
     titulo: 'Gesso agrícola',
@@ -166,7 +200,7 @@ export function gerarRecomendacao(
       {
         id: 'ng',
         titulo: 'Dose de gesso',
-        formula: `NG = ${metodo.gessagem.fracaoDaNC * 100}% × NC`,
+        formula: `NG = ${gess.fracaoDaNC * 100}% × NC`,
         entradas: { NC: nc },
         resultado: ng,
         unidade: 't/ha',
@@ -176,112 +210,208 @@ export function gerarRecomendacao(
       },
     ],
   })
+  }
 
-  const prod = talhao.produtividadeEsperadaScHa
+  const prod = params.produtividade !== undefined ? params.produtividade : talhao.produtividadeEsperadaScHa
+  const balanco = (n: NutrienteBalanco) => metodo.balancos?.find((b) => b.nutriente === n)
   const emProducao = talhao.fase === 'producao' && prod !== null
 
   // 3. Nitrogênio
-  const tabN = metodo.tabelas.find((t) => t.id === 'n-producao')
-  const consN = emProducao && tabN && params.nFoliar !== null ? consultarTabela(tabN, prod!, params.nFoliar) : undefined
-  const doseN = consN?.valor ?? null
-  itens.push(
-    itemNutriente({
-      id: 'N',
-      titulo: 'Nitrogênio (N)',
-      dose: doseN,
-      unidade: 'kg N/ha/ano',
-      semDado: !emProducao
-        ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
-        : params.nFoliar === null
-          ? 'Informe o N da análise foliar. Qual coluna usar sem análise foliar está a conferir com o Salmo.'
-          : 'Valores fora das faixas da tabela.',
-      passo: tabN && {
-        id: 'tabela-n',
-        titulo: tabN.titulo,
-        formula: `Tabela: ${tabN.linhas.variavel} × ${tabN.colunas.variavel}`,
-        entradas: { 'Produtividade (sc/ha)': prod, 'N foliar (g/kg)': params.nFoliar },
-        resultado: doseN,
-        unidade: tabN.unidade,
-        explicacao: consN
-          ? `Para ${consN.rotuloLinha} sc/ha e N na folha na faixa ${consN.rotuloColuna} g/kg, a tabela indica ${doseN} kg de N por hectare no ano. Quanto mais café se espera colher, mais nitrogênio; quanto mais N a folha já tem, menos é preciso.`
-          : 'Não foi possível consultar a tabela.',
-        fonte: tabN.fonte,
-        aConferir: tabN.aConferir,
-      },
-      produtoId: params.produtoN,
-      garantia: 'N',
-      tabelaAConferir: tabN?.aConferir ?? true,
-      observacao: tabN?.observacao,
-    }),
-  )
+  const regraN = balanco('N')
+  if (regraN) itens.push(itemBalanco(regraN, params.produtoN, 'N', true))
+  else {
+    const tabN = metodo.tabelas.find((t) => t.id === 'n-producao')
+    const consN = emProducao && tabN && params.nFoliar !== null ? consultarTabela(tabN, prod!, params.nFoliar) : undefined
+    const doseN = consN?.valor ?? null
+    itens.push(
+      itemNutriente({
+        id: 'N',
+        titulo: 'Nitrogênio (N)',
+        dose: doseN,
+        unidade: 'kg N/ha/ano',
+        semDado: !emProducao
+          ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
+          : params.nFoliar === null
+            ? 'Informe o N da análise foliar. Qual coluna usar sem análise foliar está a conferir com o Salmo.'
+            : 'Valores fora das faixas da tabela.',
+        passo: tabN && {
+          id: 'tabela-n',
+          titulo: tabN.titulo,
+          formula: `Tabela: ${tabN.linhas.variavel} × ${tabN.colunas.variavel}`,
+          entradas: { 'Produtividade (sc/ha)': prod, 'N foliar (g/kg)': params.nFoliar },
+          resultado: doseN,
+          unidade: tabN.unidade,
+          explicacao: consN
+            ? `Para ${consN.rotuloLinha} sc/ha e N na folha na faixa ${consN.rotuloColuna} g/kg, a tabela indica ${doseN} kg de N por hectare no ano. Quanto mais café se espera colher, mais nitrogênio; quanto mais N a folha já tem, menos é preciso.`
+            : 'Não foi possível consultar a tabela.',
+          fonte: tabN.fonte,
+          aConferir: tabN.aConferir,
+        },
+        produtoId: params.produtoN,
+        garantia: 'N',
+        tabelaAConferir: tabN?.aConferir ?? true,
+        observacao: tabN?.observacao,
+      }),
+    )
+  }
 
   // 4. Fósforo
-  const tabP = metodo.tabelas.find((t) => t.id === 'p-producao')
-  const consP = emProducao && tabP && params.classeP !== null ? consultarTabela(tabP, prod!, params.classeP + 0.5) : undefined
-  const doseP = consP?.valor ?? null
-  itens.push(
-    itemNutriente({
-      id: 'P2O5',
-      titulo: 'Fósforo (P₂O₅)',
-      dose: doseP,
-      unidade: 'kg P₂O₅/ha/ano',
-      semDado: !emProducao ? 'Doses para lavoura em formação ainda não cadastradas neste método.' : 'Escolha a classe de P do solo (as faixas por argila/P-rem ainda não estão cadastradas).',
-      passo: tabP && {
-        id: 'tabela-p',
-        titulo: tabP.titulo,
-        formula: `Tabela: ${tabP.linhas.variavel} × classe de P`,
-        entradas: { 'Produtividade (sc/ha)': prod, 'P no solo (mg/dm³)': analise.camada0a20.P },
-        resultado: doseP,
-        unidade: tabP.unidade,
-        explicacao: consP
-          ? `Com P "${consP.rotuloColuna}" no solo e ${consP.rotuloLinha} sc/ha esperadas, a tabela indica ${doseP} kg de P₂O₅ por hectare. Solo mais pobre em fósforo pede mais adubo.`
-          : 'Não foi possível consultar a tabela.',
-        fonte: tabP.fonte,
-        aConferir: true,
-      },
-      produtoId: params.produtoP ?? undefined,
-      garantia: 'P2O5',
-      parcelar: false,
-      tabelaAConferir: true,
-      observacao: 'A classe de P foi escolhida pelo técnico; a classificação automática por argila/P-rem será cadastrada.',
-    }),
-  )
+  const regraP2O5 = balanco('P2O5')
+  if (regraP2O5) itens.push(itemBalanco(regraP2O5, params.produtoP ?? undefined, 'P2O5', false))
+  else {
+    const tabP = metodo.tabelas.find((t) => t.id === 'p-producao')
+    const consP = emProducao && tabP && params.classeP !== null ? consultarTabela(tabP, prod!, params.classeP + 0.5) : undefined
+    const doseP = consP?.valor ?? null
+    itens.push(
+      itemNutriente({
+        id: 'P2O5',
+        titulo: 'Fósforo (P₂O₅)',
+        dose: doseP,
+        unidade: 'kg P₂O₅/ha/ano',
+        semDado: !emProducao ? 'Doses para lavoura em formação ainda não cadastradas neste método.' : 'Escolha a classe de P do solo (as faixas por argila/P-rem ainda não estão cadastradas).',
+        passo: tabP && {
+          id: 'tabela-p',
+          titulo: tabP.titulo,
+          formula: `Tabela: ${tabP.linhas.variavel} × classe de P`,
+          entradas: { 'Produtividade (sc/ha)': prod, 'P no solo (mg/dm³)': analise.camada0a20.P },
+          resultado: doseP,
+          unidade: tabP.unidade,
+          explicacao: consP
+            ? `Com P "${consP.rotuloColuna}" no solo e ${consP.rotuloLinha} sc/ha esperadas, a tabela indica ${doseP} kg de P₂O₅ por hectare. Solo mais pobre em fósforo pede mais adubo.`
+            : 'Não foi possível consultar a tabela.',
+          fonte: tabP.fonte,
+          aConferir: true,
+        },
+        produtoId: params.produtoP ?? undefined,
+        garantia: 'P2O5',
+        parcelar: false,
+        tabelaAConferir: true,
+        observacao: 'A classe de P foi escolhida pelo técnico; a classificação automática por argila/P-rem será cadastrada.',
+      }),
+    )
+  }
 
   // 5. Potássio
-  const tabK = metodo.tabelas.find((t) => t.id === 'k2o-producao')
-  const kSolo = analise.camada0a20.K
-  const consK = emProducao && tabK && kSolo !== null ? consultarTabela(tabK, prod!, kSolo) : undefined
-  const doseK = consK?.valor ?? null
-  itens.push(
-    itemNutriente({
-      id: 'K2O',
-      titulo: 'Potássio (K₂O)',
-      dose: doseK,
-      unidade: 'kg K₂O/ha/ano',
-      semDado: !emProducao
-        ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
-        : consK
-          ? `A tabela já encontra a faixa (${consK.rotuloLinha} sc/ha, K ${consK.rotuloColuna} mg/dm³), mas os números de K₂O ainda não foram conferidos na fonte.`
-          : 'Faltam dados para consultar a tabela.',
-      passo: tabK && {
-        id: 'tabela-k',
-        titulo: tabK.titulo,
-        formula: `Tabela: ${tabK.linhas.variavel} × ${tabK.colunas.variavel}`,
-        entradas: { 'Produtividade (sc/ha)': prod, 'K no solo (mg/dm³)': kSolo },
-        resultado: doseK,
-        unidade: tabK.unidade,
-        explicacao: 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
-        fonte: tabK.fonte,
-        aConferir: true,
-      },
-      produtoId: params.produtoK,
-      garantia: 'K2O',
-      tabelaAConferir: true,
-      observacao: tabK?.observacao,
-    }),
-  )
+  const regraK2O = balanco('K2O')
+  if (regraK2O) itens.push(itemBalanco(regraK2O, params.produtoK, 'K2O', true))
+  else {
+    const tabK = metodo.tabelas.find((t) => t.id === 'k2o-producao')
+    const kSolo = analise.camada0a20.K
+    const consK = emProducao && tabK && kSolo !== null ? consultarTabela(tabK, prod!, kSolo) : undefined
+    const doseK = consK?.valor ?? null
+    itens.push(
+      itemNutriente({
+        id: 'K2O',
+        titulo: 'Potássio (K₂O)',
+        dose: doseK,
+        unidade: 'kg K₂O/ha/ano',
+        semDado: !emProducao
+          ? 'Doses para lavoura em formação ainda não cadastradas neste método.'
+          : consK
+            ? `A tabela já encontra a faixa (${consK.rotuloLinha} sc/ha, K ${consK.rotuloColuna} mg/dm³), mas os números de K₂O ainda não foram conferidos na fonte.`
+            : 'Faltam dados para consultar a tabela.',
+        passo: tabK && {
+          id: 'tabela-k',
+          titulo: tabK.titulo,
+          formula: `Tabela: ${tabK.linhas.variavel} × ${tabK.colunas.variavel}`,
+          entradas: { 'Produtividade (sc/ha)': prod, 'K no solo (mg/dm³)': kSolo },
+          resultado: doseK,
+          unidade: tabK.unidade,
+          explicacao: 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
+          fonte: tabK.fonte,
+          aConferir: true,
+        },
+        produtoId: params.produtoK,
+        garantia: 'K2O',
+        tabelaAConferir: true,
+        observacao: tabK?.observacao,
+      }),
+    )
+  }
 
-  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, areaHa: talhao.areaHa, v2Alvo: v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
+  // 6. Micronutrientes (só pela regra de balanço)
+  for (const n of ['B', 'Cu', 'Mn', 'Zn'] as const) {
+    const r = balanco(n)
+    if (r) itens.push(itemBalanco(r))
+  }
+
+  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, areaHa: talhao.areaHa, v2Alvo: v2 ?? metodo.calagem.v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
+
+  /** dose = max(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação) */
+  function itemBalanco(r: RegraBalanco, produtoId?: string, garantia?: 'N' | 'K2O' | 'P2O5', parcelar = true): ItemRecomendacao {
+    const passos: Passo[] = []
+    let parteSolo: number | null = 0
+    let faltando: string | null = null
+    if (r.solo) {
+      const extrator = analise.extratorP ?? 'mehlich1'
+      const alvo = r.solo.alvoPorExtrator ? (r.solo.alvoPorExtrator[extrator] ?? null) : r.solo.alvo
+      const teor = teorEm(analise.camada0a20, r.solo.variavel, r.solo.unidadeTeor)
+      const nomeExtrator = r.solo.variavel === 'P' ? (extrator === 'resina' ? ' (resina)' : ' (Mehlich-1)') : ''
+      if (alvo === null) faltando = `O método não tem teor alvo de ${r.solo.variavel} para o extrator desta análise${nomeExtrator}.`
+      else if (teor === null) faltando = `Falta o ${r.solo.variavel} na análise.`
+      parteSolo = alvo === null || teor === null ? null : arred(Math.max(0, alvo - teor) * r.solo.fator, 2)
+      passos.push({
+        id: `solo-${r.nutriente}`,
+        titulo: `Corrigir o solo até o teor desejado`,
+        formula: `solo = máx(0, alvo − teor) × ${r.solo.fator.toLocaleString('pt-BR')}`,
+        entradas: { [`teor de ${r.solo.variavel}${nomeExtrator} (${r.solo.unidadeTeor})`]: teor === null ? null : arred(teor, 2), [`alvo (${r.solo.unidadeTeor})`]: alvo },
+        resultado: parteSolo,
+        unidade: r.unidade,
+        explicacao:
+          parteSolo === null
+            ? (faltando ?? '')
+            : parteSolo === 0
+              ? `O solo já tem ${r.solo.variavel} no teor desejado ou acima: não precisa corrigir.`
+              : `Falta ${arred(alvo! - teor!, 2).toLocaleString('pt-BR')} ${r.solo.unidadeTeor} para chegar ao teor desejado. ${r.solo.explicacaoFator}`,
+        fonte: r.fonte,
+        aConferir: r.aConferir,
+      })
+    }
+    const kgPorSaca = r.porSaca.producao + r.porSaca.vegetacao
+    let parteSaca: number | null = 0
+    if (kgPorSaca > 0) {
+      if (prod === null) faltando ??= 'Informe a produção esperada desta safra.'
+      parteSaca = prod === null ? null : arred(prod * kgPorSaca, 2)
+      passos.push({
+        id: `exportacao-${r.nutriente}`,
+        titulo: 'Repor o que a lavoura exporta e usa para crescer',
+        formula: `produção × (${r.porSaca.producao.toLocaleString('pt-BR')} + ${r.porSaca.vegetacao.toLocaleString('pt-BR')})`,
+        entradas: { 'produção esperada (sc/ha)': prod, 'kg por saca (produção)': r.porSaca.producao, 'kg por saca (vegetação)': r.porSaca.vegetacao },
+        resultado: parteSaca,
+        unidade: r.unidade,
+        explicacao: `Cada saca colhida leva ${r.porSaca.producao.toLocaleString('pt-BR')} kg, e a planta usa mais ${r.porSaca.vegetacao.toLocaleString('pt-BR')} kg por saca para crescer.`,
+        fonte: r.fonte,
+        aConferir: r.aConferir,
+      })
+    }
+    const dose = parteSolo === null || parteSaca === null ? null : arred(parteSolo + parteSaca, 2)
+    if (r.solo && kgPorSaca > 0) {
+      passos.push({
+        id: `total-${r.nutriente}`,
+        titulo: 'Total',
+        formula: 'dose = solo + exportação',
+        entradas: { solo: parteSolo, exportação: parteSaca },
+        resultado: dose,
+        unidade: r.unidade,
+        explicacao: 'A dose do ano soma o que falta no solo com o que a lavoura vai tirar.',
+        fonte: r.fonte,
+        aConferir: r.aConferir,
+      })
+    }
+    return itemNutriente({
+      id: r.nutriente,
+      titulo: r.titulo,
+      dose,
+      unidade: r.unidade,
+      semDado: faltando ?? 'Faltam dados para o cálculo.',
+      passos,
+      produtoId,
+      garantia,
+      parcelar,
+      tabelaAConferir: !!r.aConferir,
+      observacao: r.observacao,
+    })
+  }
 
   function itemNutriente(o: {
     id: Nutriente
@@ -290,6 +420,7 @@ export function gerarRecomendacao(
     unidade: string
     semDado: string
     passo?: Passo
+    passos?: Passo[]
     produtoId?: string
     garantia?: 'N' | 'K2O' | 'P2O5'
     /** false = aplicar de uma vez (ex.: fósforo). */
@@ -297,7 +428,7 @@ export function gerarRecomendacao(
     tabelaAConferir: boolean
     observacao?: string
   }): ItemRecomendacao {
-    const passos: Passo[] = o.passo ? [o.passo] : []
+    const passos: Passo[] = o.passos ? [...o.passos] : o.passo ? [o.passo] : []
     let produto: ProdutoAplicado | undefined
     const prodInfo = produtos.find((x) => x.id === o.produtoId)
     const garantia = o.garantia && prodInfo?.garantias[o.garantia]
@@ -320,7 +451,7 @@ export function gerarRecomendacao(
         kgHa,
         kgTotal: arred(kgHa * talhao.areaHa, 0),
         gPlanta,
-        parcelas: o.parcelar === false ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
+        parcelas: o.parcelar === false || !parc ? undefined : parc.percentuais.map((pc) => ({ percentual: pc, kgHa: arred((kgHa * pc) / 100, 0), gPlanta: arred((gPlanta * pc) / 100, 1) })),
       }
     }
     return {
@@ -328,7 +459,7 @@ export function gerarRecomendacao(
       titulo: o.titulo,
       dose: o.dose,
       unidade: o.unidade,
-      resumo: o.dose === null ? o.semDado : produto ? `${o.dose} kg/ha no ano: ${produto.gPlanta.toLocaleString('pt-BR')} g de ${produto.nome} por planta.` : `${o.dose} kg/ha no ano.`,
+      resumo: o.dose === null ? o.semDado : produto ? `${o.dose.toLocaleString('pt-BR')} kg/ha no ano: ${produto.gPlanta.toLocaleString('pt-BR')} g de ${produto.nome} por planta.` : `${o.dose.toLocaleString('pt-BR')} kg/ha no ano.`,
       passos,
       aConferir: o.tabelaAConferir,
       observacao: o.observacao,

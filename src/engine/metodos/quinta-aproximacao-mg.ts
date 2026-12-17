@@ -1,3 +1,4 @@
+import { metodoSalmo } from './salmo'
 /**
  * 5ª Aproximação – MG (Guimarães et al., 1999), café arábica.
  *
@@ -165,4 +166,4 @@ export const quintaAproximacaoMG: ConfigMetodo = {
   },
 }
 
-export const METODOS_OFICIAIS: ConfigMetodo[] = [quintaAproximacaoMG]
+export const METODOS_OFICIAIS: ConfigMetodo[] = [quintaAproximacaoMG, metodoSalmo]

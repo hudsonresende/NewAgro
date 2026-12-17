@@ -85,7 +85,17 @@ export interface CamadaSolo {
   MO: number | null
   /** Argila, % */
   argila: number | null
+  /** Enxofre e micronutrientes, mg/dm³ (opcionais: nem todo laudo traz). */
+  S?: number | null
+  B?: number | null
+  Cu?: number | null
+  Fe?: number | null
+  Mn?: number | null
+  Zn?: number | null
 }
+
+/** Extrator de fósforo do laudo. Resina e Mehlich-1 não são comparáveis entre si. */
+export type ExtratorP = 'mehlich1' | 'resina'
 
 export interface AnaliseSolo {
   id: Id
@@ -94,6 +104,10 @@ export interface AnaliseSolo {
   safra: string
   dataColeta: string
   laboratorio?: string
+  /** Modelo de laudo usado na digitação (unidades e extratores). Ausente = padrão MG. */
+  modeloLaudoId?: string
+  /** Extrator do P desta análise. Ausente = Mehlich-1. */
+  extratorP?: ExtratorP
   camada0a20: CamadaSolo
   camada20a40: CamadaSolo
   criadoPor: Id

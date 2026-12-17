@@ -29,7 +29,9 @@ export function Recomendacao() {
   const { dados: analise } = useConsulta(() => repositorio.obterAnalise(empresa.id, analiseId), [empresa.id, analiseId])
   const { dados: produtos = [] } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id])
   const { dados: metodos = [] } = useConsulta(() => repositorio.listarMetodos(empresa.id), [empresa.id])
-  const [metodoId, setMetodoId] = useState('quinta-aproximacao-mg')
+  const [metodoEscolhido, setMetodoId] = useState<string | null>(null)
+  // Sem escolha do técnico: laudo com P resina abre no método do Salmo; Mehlich-1, na 5ª Aproximação.
+  const metodoId = metodoEscolhido ?? (analise?.extratorP === 'resina' ? 'salmo-balanco' : 'quinta-aproximacao-mg')
 
   const [params, setParams] = useState<ParametrosRecomendacao>({
     prnt: 100,
@@ -48,6 +50,10 @@ export function Recomendacao() {
   )
 
   if (!ctx || !analise || !resultado || !metodo) return <EmptyState titulo="Carregando…" />
+  const usaPRNT = metodo.calagem.usaPRNT !== false
+  const usaModo = metodo.calagem.usaModoAplicacao !== false
+  const porBalanco = (n: string) => !!metodo.balancos?.some((b) => b.nutriente === n)
+  const prodCadastro = ctx.talhao.produtividadeEsperadaScHa
   const comGarantia = (g: 'N' | 'P2O5' | 'K2O') => produtos.filter((p) => p.garantias[g]).map((p) => [p.id, `${p.nome} (${p.garantias[g]}%)`] as [string, string])
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
 
@@ -78,7 +84,16 @@ export function Recomendacao() {
       {/* Parâmetros: tudo numa faixa, recalcula na hora */}
       <Card className="mb-4">
         <CardContent className="grid grid-cols-2 gap-3 pt-4 md:grid-cols-4">
-          <CampoNumerico rotulo="PRNT do calcário" unidade="%" valor={params.prnt} aoMudar={(v) => setParams({ ...params, prnt: v ?? 0 })} />
+          <Seletor rotulo="Método" valor={metodo.id} opcoes={metodos.map((m) => [m.id, m.nome] as [string, string])} aoMudar={setMetodoId} />
+          <CampoNumerico
+            rotulo="Produção esperada nesta safra"
+            unidade="sc/ha"
+            placeholder={prodCadastro === null ? 'informe' : String(prodCadastro)}
+            valor={params.produtividade === undefined ? prodCadastro : params.produtividade}
+            aoMudar={(v) => setParams({ ...params, produtividade: v })}
+          />
+          {usaPRNT && <CampoNumerico rotulo="PRNT do calcário" unidade="%" valor={params.prnt} aoMudar={(v) => setParams({ ...params, prnt: v ?? 0 })} />}
+          {usaModo && (
           <Seletor
             rotulo="Aplicação do calcário"
             valor={params.modoCalcario}
@@ -89,14 +104,18 @@ export function Recomendacao() {
             ]}
             aoMudar={(v) => setParams({ ...params, modoCalcario: v as ParametrosRecomendacao['modoCalcario'] })}
           />
-          <CampoNumerico rotulo="N na folha" unidade="g/kg" placeholder="sem análise foliar" valor={params.nFoliar} aoMudar={(v) => setParams({ ...params, nFoliar: v })} />
-          <Seletor
-            rotulo={`Classe de P (P = ${formatarNumero(analise.camada0a20.P, 0)} mg/dm³)`}
-            valor={params.classeP === null ? '' : String(params.classeP)}
-            opcoes={[['', 'Escolher…'], ...CLASSES_P.map((c, i) => [String(i), c] as [string, string])]}
-            aoMudar={(v) => setParams({ ...params, classeP: v === '' ? null : Number(v) })}
-          />
-          <Seletor rotulo="Método" valor={metodo.id} opcoes={metodos.map((m) => [m.id, m.nome] as [string, string])} aoMudar={setMetodoId} />
+          )}
+          {!porBalanco('N') && (
+            <CampoNumerico rotulo="N na folha" unidade="g/kg" placeholder="sem análise foliar" valor={params.nFoliar} aoMudar={(v) => setParams({ ...params, nFoliar: v })} />
+          )}
+          {!porBalanco('P2O5') && (
+            <Seletor
+              rotulo={`Classe de P (P = ${formatarNumero(analise.camada0a20.P, 0)} mg/dm³)`}
+              valor={params.classeP === null ? '' : String(params.classeP)}
+              opcoes={[['', 'Escolher…'], ...CLASSES_P.map((c, i) => [String(i), c] as [string, string])]}
+              aoMudar={(v) => setParams({ ...params, classeP: v === '' ? null : Number(v) })}
+            />
+          )}
           <Seletor rotulo="Produto para N" valor={params.produtoN} opcoes={comGarantia('N')} aoMudar={(v) => setParams({ ...params, produtoN: v })} />
           <Seletor
             rotulo="Produto para P₂O₅"
@@ -108,14 +127,16 @@ export function Recomendacao() {
         </CardContent>
       </Card>
 
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle>Como está o solo (0–20 cm)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ClassesSolo itens={resultado.interpretacao} />
-        </CardContent>
-      </Card>
+      {resultado.interpretacao.length > 0 && (
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle>Como está o solo (0–20 cm)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ClassesSolo itens={resultado.interpretacao} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Resumo: o que aplicar */}
       <Card className="mb-4">
@@ -152,8 +173,16 @@ export function Recomendacao() {
             </tbody>
           </table>
           <p className="mt-2 text-xs text-texto-suave">
-            {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha · parcelamento de N e K:{' '}
-            {metodo.parcelamento.percentuais.join('% + ')}% ({metodo.parcelamento.epoca}) {metodo.parcelamento.aConferir && <AConferir motivo={metodo.parcelamento.fonte} />}
+            {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha
+            {metodo.parcelamento ? (
+              <>
+                {' '}
+                · parcelamento de N e K: {metodo.parcelamento.percentuais.join('% + ')}% ({metodo.parcelamento.epoca}){' '}
+                {metodo.parcelamento.aConferir && <AConferir motivo={metodo.parcelamento.fonte} />}
+              </>
+            ) : (
+              ' · este método não define parcelamento'
+            )}
           </p>
         </CardContent>
       </Card>

@@ -76,27 +76,73 @@ export interface ConfigMetodo {
   copiadoDe?: string
   calagem: {
     metodo: 'saturacao-bases'
-    /** V% desejado */
+    /** V% desejado (usado quando não há faixas por CTC). */
     v2: number
+    /** V% desejado conforme a CTC a pH 7 (T, cmolc/dm³). Quando existe, substitui v2. */
+    v2PorCTC?: FaixaV2[]
     /** fator p por modo de aplicação */
     fatorP: { superficie: number; incorporado20cm: number; incorporado30cm: number }
+    /** false = o método não corrige pelo PRNT (equivale a PRNT 100%). Padrão: true. */
+    usaPRNT?: boolean
+    /** false = o método não usa fator de profundidade (p = 1, incorporado 0–20 cm). Padrão: true. */
+    usaModoAplicacao?: boolean
     aConferir?: boolean
     observacao?: string
   }
+  /** null = o método não recomenda gesso. */
   gessagem: {
     /** Gatilhos na camada 20–40 cm (qualquer um dispara). */
     gatilhos: { caMax: number; alMin: number; mMin: number }
     /** Dose como fração da necessidade de calagem. */
     fracaoDaNC: number
-  }
+  } | null
   /** Classes de cada nutriente. Lista vazia de faixas = ainda não cadastrado. */
   interpretacao: Interpretacao[]
   tabelas: TabelaDuasEntradas[]
+  /** Regras de balanço (repor o solo até um teor alvo + repor o que a lavoura exporta). Têm prioridade sobre as tabelas. */
+  balancos?: RegraBalanco[]
+  /** null = o método não define parcelamento. */
   parcelamento: {
     /** % da dose anual em cada parcela (N e K₂O). */
     percentuais: number[]
     epoca: string
     fonte: string
     aConferir?: boolean
+  } | null
+}
+
+/** V% alvo para uma faixa de CTC. ctcMin inclusivo; ctcMax exclusivo, salvo maxInclusivo. null = sem limite. */
+export interface FaixaV2 {
+  ctcMin: number | null
+  ctcMax: number | null
+  maxInclusivo?: boolean
+  v2: number
+}
+
+export type NutrienteBalanco = 'N' | 'P2O5' | 'K2O' | 'B' | 'Cu' | 'Mn' | 'Zn'
+export type VariavelBalanco = 'P' | 'K' | 'B' | 'Cu' | 'Mn' | 'Zn'
+
+/**
+ * dose = max(0, alvo − teor) × fator  +  produção × (kg por saca de produção + kg por saca de vegetação)
+ * A parte "solo" é opcional (N não tem); a parte por saca pode ser zero (micronutrientes).
+ */
+export interface RegraBalanco {
+  nutriente: NutrienteBalanco
+  titulo: string
+  unidade: string
+  solo?: {
+    variavel: VariavelBalanco
+    /** Unidade do teor e do alvo na regra (o sistema converte o laudo para ela). */
+    unidadeTeor: string
+    /** Alvo único, ou por extrator (P resina × Mehlich-1). */
+    alvo: number | null
+    alvoPorExtrator?: Partial<Record<'mehlich1' | 'resina', number>>
+    /** kg do nutriente por hectare para cada unidade de teor que falta. */
+    fator: number
+    explicacaoFator: string
   }
+  porSaca: { producao: number; vegetacao: number }
+  fonte: string
+  aConferir?: boolean
+  observacao?: string
 }
