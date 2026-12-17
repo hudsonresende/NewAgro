@@ -2,6 +2,7 @@ import { FlaskConical, Pencil, Plus, Sprout } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Permitido, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
+import { SaturacaoCTC } from '@/components/SaturacaoCTC'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +10,8 @@ import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { calcularDerivados } from '@/engine/derivados'
+import type { CamadaSolo } from '@/domain/types'
+import { formatarNumero } from '@/lib/utils'
 
 export function Talhao() {
   const { talhaoId = '' } = useParams()
@@ -74,6 +77,10 @@ export function Talhao() {
               <CardContent>
                 <p className="mb-2 text-sm font-medium">Camada 0–20 cm: de onde sai cada número</p>
                 <MemoriaCalculo passos={d.passos} />
+                <div className="mt-3">
+                  <SaturacaoCTC derivados={d} />
+                </div>
+                <OutrosDoLaudo camada={a.camada0a20} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <Link to={`/talhoes/${talhao.id}/recomendacao?analise=${a.id}`} className={buttonVariants()}>
                     <Sprout /> Ver recomendação
@@ -92,6 +99,28 @@ export function Talhao() {
         })}
       </div>
     </>
+  )
+}
+
+const OUTROS: [keyof CamadaSolo, string, string][] = [
+  ['S', 'S', 'mg/dm³'],
+  ['B', 'B', 'mg/dm³'],
+  ['Cu', 'Cu', 'mg/dm³'],
+  ['Fe', 'Fe', 'mg/dm³'],
+  ['Mn', 'Mn', 'mg/dm³'],
+  ['Zn', 'Zn', 'mg/dm³'],
+  ['C', 'Carbono', 'g/dm³'],
+  ['Ptotal', 'P total', 'mg/dm³'],
+]
+
+/** Enxofre, micronutrientes, carbono e P total, quando o laudo traz. */
+function OutrosDoLaudo({ camada }: { camada: CamadaSolo }) {
+  const itens = OUTROS.filter(([k]) => camada[k] !== null && camada[k] !== undefined)
+  if (itens.length === 0) return null
+  return (
+    <p className="mt-2 text-sm text-texto-suave" aria-label="Outros dados do laudo">
+      {itens.map(([k, rotulo, u]) => `${rotulo} ${formatarNumero(camada[k] as number, 2)} ${u}`).join(' · ')}
+    </p>
   )
 }
 

@@ -48,7 +48,9 @@ export interface Fazenda {
   nome: string
 }
 
-export type Fase = 'plantio' | 'formacao' | 'producao'
+/** esqueletada = lavoura podada (esqueletamento) nesta safra, como na planilha do Salmo. */
+export type Fase = 'plantio' | 'formacao' | 'producao' | 'esqueletada'
+export const ROTULO_FASE: Record<Fase, string> = { plantio: 'Plantio', formacao: 'Formação', producao: 'Produção', esqueletada: 'Esqueletada' }
 export type Especie = 'arabica' | 'conilon'
 
 export interface Talhao {
@@ -92,6 +94,9 @@ export interface CamadaSolo {
   Fe?: number | null
   Mn?: number | null
   Zn?: number | null
+  /** Carbono orgânico, g/dm³, e P total, mg/dm³: vêm no laudo, não entram no cálculo. */
+  C?: number | null
+  Ptotal?: number | null
 }
 
 /** Extrator de fósforo do laudo. Resina e Mehlich-1 não são comparáveis entre si. */
@@ -120,7 +125,7 @@ export interface Produto {
   empresaId: Id | null
   nome: string
   tipo: 'adubo' | 'corretivo' | 'gesso'
-  garantias: Partial<Record<'N' | 'P2O5' | 'K2O' | 'Ca' | 'Mg' | 'S' | 'B' | 'Zn', number>>
+  garantias: Partial<Record<'N' | 'P2O5' | 'K2O' | 'Ca' | 'Mg' | 'S' | 'B' | 'Cu' | 'Mn' | 'Zn', number>>
   prnt?: number
 }
 

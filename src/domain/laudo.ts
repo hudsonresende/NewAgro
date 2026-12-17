@@ -56,13 +56,14 @@ export const MODELOS_LAUDO: ModeloLaudo[] = [
   {
     id: 'sp-mmolc-resina',
     nome: 'Padrão SP/IAC (mmolc, resina)',
-    descricao: 'K, Ca, Mg, H e Al em mmolc/dm³; P por resina; S e micronutrientes em mg/dm³.',
+    descricao: 'K, Ca, Mg, H e Al em mmolc/dm³; P por resina; S, micronutrientes e P total em mg/dm³; carbono em g/dm³.',
     extratorP: 'resina',
     hSeparado: true,
     unidadeIndices: 'mmolc/dm³',
     campos: [
       { chave: 'pH', rotulo: 'pH (CaCl₂)', unidade: '', fator: 1 },
       { chave: 'MO', rotulo: 'MO', unidade: 'g/dm³', fator: 0.1 },
+      { chave: 'C', rotulo: 'Carbono', unidade: 'g/dm³', fator: 1 },
       { chave: 'P', rotulo: 'P resina', unidade: 'mg/dm³', fator: 1 },
       { chave: 'K', rotulo: 'K', unidade: 'mmolc/dm³', fator: 39.1 },
       { chave: 'Ca', rotulo: 'Ca', unidade: 'mmolc/dm³', fator: 0.1 },
@@ -75,6 +76,7 @@ export const MODELOS_LAUDO: ModeloLaudo[] = [
       { chave: 'Fe', rotulo: 'Fe', unidade: 'mg/dm³', fator: 1 },
       { chave: 'Mn', rotulo: 'Mn', unidade: 'mg/dm³', fator: 1 },
       { chave: 'Zn', rotulo: 'Zn', unidade: 'mg/dm³', fator: 1 },
+      { chave: 'Ptotal', rotulo: 'P total', unidade: 'mg/dm³', fator: 1 },
     ],
   },
 ]

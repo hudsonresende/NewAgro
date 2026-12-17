@@ -61,6 +61,7 @@ export function RelatorioProdutor() {
           <p className="text-sm opacity-80">{empresaNome}</p>
           <h1 className="mt-1 text-2xl font-semibold">Adubação do café · {talhao.nome}</h1>
           <p className="text-sm opacity-90">Safra {r.safra}</p>
+          {r.media && <p className="mt-1 text-sm opacity-90">Dose única da propriedade: média de {r.media.amostras} amostras ({r.media.talhoes.join(', ')})</p>}
           <p className="mt-1 text-sm opacity-90">
             {produtor.nome} · {talhao.areaHa.toLocaleString('pt-BR')} ha · {r.plantasPorHa.toLocaleString('pt-BR')} plantas/ha
           </p>

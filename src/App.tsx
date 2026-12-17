@@ -10,6 +10,7 @@ import { NovaAnalise } from '@/pages/NovaAnalise'
 import { EditarProdutor, NovoProdutor, ProdutorDetalhe, Produtores } from '@/pages/Produtores'
 import { EditarTalhao, NovoTalhao } from '@/pages/NovoTalhao'
 import { Produtos } from '@/pages/Produtos'
+import { LaudoPropriedade, RecomendacaoPropriedade } from '@/pages/Propriedade'
 import { Recomendacao } from '@/pages/Recomendacao'
 import { RelatorioProdutor } from '@/pages/RelatorioProdutor'
 import { Talhao } from '@/pages/Talhao'
@@ -25,6 +26,8 @@ export default function App() {
             <Route path="produtores/novo" element={<NovoProdutor />} />
             <Route path="produtores/:produtorId" element={<ProdutorDetalhe />} />
             <Route path="fazendas/:fazendaId/talhoes/novo" element={<NovoTalhao />} />
+            <Route path="fazendas/:fazendaId/laudo" element={<LaudoPropriedade />} />
+            <Route path="fazendas/:fazendaId/recomendacao" element={<RecomendacaoPropriedade />} />
             <Route path="talhoes/:talhaoId" element={<Talhao />} />
             <Route path="talhoes/:talhaoId/editar" element={<EditarTalhao />} />
             <Route path="produtores/:produtorId/editar" element={<EditarProdutor />} />

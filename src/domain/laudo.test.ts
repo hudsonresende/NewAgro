@@ -16,6 +16,12 @@ describe('laudo SP/IAC (mmolc, resina) → unidades internas', () => {
     expect(c.MO).toBe(3.4)
   })
 
+  it('carbono e P total do laudo ficam guardados como digitados (não entram no cálculo)', () => {
+    const v = paraInterno(sp, { C: 20, Ptotal: 1906 })
+    expect(v.C).toBe(20)
+    expect(v.Ptotal).toBe(1906)
+  })
+
   it('H+Al = H + Al = 31 mmolc = 3,1 cmolc', () => expect(c.HAl).toBe(3.1))
 
   it('micronutrientes passam como estão (mg/dm³)', () => {

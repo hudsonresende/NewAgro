@@ -8,14 +8,12 @@ import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { AConferir } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CampoNumerico, CampoSelecao } from '@/components/ui/input'
+import { CamposParametros } from '@/components/ParametrosRecomendacao'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
-import { gerarRecomendacao, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
+import { gerarRecomendacao, PARAMETROS_INICIAIS, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
 import { formatarNumero } from '@/lib/utils'
-
-const CLASSES_P = ['Muito baixo', 'Baixo', 'Médio', 'Bom', 'Muito bom']
 
 export function Recomendacao() {
   const { talhaoId = '' } = useParams()
@@ -33,15 +31,7 @@ export function Recomendacao() {
   // Sem escolha do técnico: laudo com P resina abre no método do Salmo; Mehlich-1, na 5ª Aproximação.
   const metodoId = metodoEscolhido ?? (analise?.extratorP === 'resina' ? 'salmo-balanco' : 'quinta-aproximacao-mg')
 
-  const [params, setParams] = useState<ParametrosRecomendacao>({
-    prnt: 100,
-    modoCalcario: 'superficie',
-    nFoliar: null,
-    classeP: null,
-    produtoN: 'pr-ureia',
-    produtoK: 'pr-kcl',
-    produtoP: null,
-  })
+  const [params, setParams] = useState<ParametrosRecomendacao>(PARAMETROS_INICIAIS)
 
   const metodo = metodos.find((m) => m.id === metodoId) ?? metodos[0]
   const resultado = useMemo(
@@ -50,11 +40,6 @@ export function Recomendacao() {
   )
 
   if (!ctx || !analise || !resultado || !metodo) return <EmptyState titulo="Carregando…" />
-  const usaPRNT = metodo.calagem.usaPRNT !== false
-  const usaModo = metodo.calagem.usaModoAplicacao !== false
-  const porBalanco = (n: string) => !!metodo.balancos?.some((b) => b.nutriente === n)
-  const prodCadastro = ctx.talhao.produtividadeEsperadaScHa
-  const comGarantia = (g: 'N' | 'P2O5' | 'K2O') => produtos.filter((p) => p.garantias[g]).map((p) => [p.id, `${p.nome} (${p.garantias[g]}%)`] as [string, string])
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
 
   async function gerarRelatorio() {
@@ -84,48 +69,27 @@ export function Recomendacao() {
       {/* Parâmetros: tudo numa faixa, recalcula na hora */}
       <Card className="mb-4">
         <CardContent className="grid grid-cols-2 gap-3 pt-4 md:grid-cols-4">
-          <Seletor rotulo="Método" valor={metodo.id} opcoes={metodos.map((m) => [m.id, m.nome] as [string, string])} aoMudar={setMetodoId} />
-          <CampoNumerico
-            rotulo="Produção esperada nesta safra"
-            unidade="sc/ha"
-            placeholder={prodCadastro === null ? 'informe' : String(prodCadastro)}
-            valor={params.produtividade === undefined ? prodCadastro : params.produtividade}
-            aoMudar={(v) => setParams({ ...params, produtividade: v })}
+          <CamposParametros
+            metodo={metodo}
+            metodos={metodos}
+            aoMudarMetodo={setMetodoId}
+            params={params}
+            setParams={setParams}
+            produtos={produtos}
+            prodCadastro={ctx.talhao.produtividadeEsperadaScHa}
+            teorP={analise.camada0a20.P}
           />
-          {usaPRNT && <CampoNumerico rotulo="PRNT do calcário" unidade="%" valor={params.prnt} aoMudar={(v) => setParams({ ...params, prnt: v ?? 0 })} />}
-          {usaModo && (
-          <Seletor
-            rotulo="Aplicação do calcário"
-            valor={params.modoCalcario}
-            opcoes={[
-              ['superficie', 'Em superfície (p = 0,5)'],
-              ['incorporado20cm', 'Incorporado 20 cm (p = 1)'],
-              ['incorporado30cm', 'Incorporado 30 cm (p = 1,5)'],
-            ]}
-            aoMudar={(v) => setParams({ ...params, modoCalcario: v as ParametrosRecomendacao['modoCalcario'] })}
-          />
-          )}
-          {!porBalanco('N') && (
-            <CampoNumerico rotulo="N na folha" unidade="g/kg" placeholder="sem análise foliar" valor={params.nFoliar} aoMudar={(v) => setParams({ ...params, nFoliar: v })} />
-          )}
-          {!porBalanco('P2O5') && (
-            <Seletor
-              rotulo={`Classe de P (P = ${formatarNumero(analise.camada0a20.P, 0)} mg/dm³)`}
-              valor={params.classeP === null ? '' : String(params.classeP)}
-              opcoes={[['', 'Escolher…'], ...CLASSES_P.map((c, i) => [String(i), c] as [string, string])]}
-              aoMudar={(v) => setParams({ ...params, classeP: v === '' ? null : Number(v) })}
-            />
-          )}
-          <Seletor rotulo="Produto para N" valor={params.produtoN} opcoes={comGarantia('N')} aoMudar={(v) => setParams({ ...params, produtoN: v })} />
-          <Seletor
-            rotulo="Produto para P₂O₅"
-            valor={params.produtoP ?? ''}
-            opcoes={[['', 'Sem produto (só a dose)'], ...comGarantia('P2O5')]}
-            aoMudar={(v) => setParams({ ...params, produtoP: v || null })}
-          />
-          <Seletor rotulo="Produto para K₂O" valor={params.produtoK} opcoes={comGarantia('K2O')} aoMudar={(v) => setParams({ ...params, produtoK: v })} />
         </CardContent>
       </Card>
+
+      {ctx.talhao.fase === 'esqueletada' && (
+        <Card className="mb-4" role="note" aria-label="Talhão esqueletado">
+          <CardContent className="flex flex-wrap items-center gap-2 pt-4 text-sm">
+            <AConferir motivo="Pergunta 26 para o Salmo" />
+            Talhão esqueletado nesta safra. O método ainda não diz como a dose muda: informe a produção esperada (pode ser zero) e confira com o Salmo.
+          </CardContent>
+        </Card>
+      )}
 
       {resultado.interpretacao.length > 0 && (
         <Card className="mb-4">
@@ -205,7 +169,7 @@ export function Recomendacao() {
   )
 }
 
-function CartaoItem({ item }: { item: ItemRecomendacao }) {
+export function CartaoItem({ item }: { item: ItemRecomendacao }) {
   const [aberto, setAberto] = useState(false)
   return (
     <Card>
@@ -231,6 +195,3 @@ function CartaoItem({ item }: { item: ItemRecomendacao }) {
   )
 }
 
-function Seletor(props: { rotulo: string; valor: string; opcoes: [string, string][]; aoMudar: (v: string) => void }) {
-  return <CampoSelecao {...props} />
-}
