@@ -3,7 +3,7 @@
  * Hoje: memória + dados fictícios. Depois: backend real (ex.: Supabase), sem mudar as telas.
  * Todos os métodos recebem a empresa atual: nenhum dado cruza empresas.
  */
-import type { AnaliseSolo, Fazenda, Id, Produto, Produtor, Recomendacao, Talhao } from '@/domain/types'
+import type { AnaliseSolo, Fazenda, Id, Produto, Produtor, Recomendacao, Talhao, Usuario } from '@/domain/types'
 import { METODOS_OFICIAIS } from '@/engine/metodos/quinta-aproximacao-mg'
 import type { ConfigMetodo } from '@/engine/tipos'
 import * as mock from './mock'
@@ -35,6 +35,7 @@ export interface Repositorio {
   /** Acesso do produtor pelo link compartilhado (sem login no protótipo). */
   obterRecomendacaoPorLink(id: Id): Promise<{ recomendacao: Recomendacao; talhao: Talhao; produtor: Produtor; empresaNome: string; corMarca: string } | undefined>
   marcarEnviada(empresaId: Id, id: Id): Promise<void>
+  salvarUsuario(u: Usuario): Promise<Usuario>
 }
 
 /**
@@ -51,8 +52,9 @@ interface Criados {
   produtos: Produto[]
   metodos: ConfigMetodo[]
   recomendacoes: Recomendacao[]
+  usuarios: Usuario[]
 }
-const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [] })
+const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [] })
 
 const criados: Criados = (() => {
   try {
@@ -70,16 +72,26 @@ function persistir() {
   }
 }
 
+/** Junta fictícios e criados; um item editado (mesmo id) substitui o fictício. */
+function juntar<T extends { id: string }>(base: T[], extra: T[]): T[] {
+  const editados = new Map(extra.map((x) => [x.id, x]))
+  return [...base.map((x) => editados.get(x.id) ?? x), ...extra.filter((x) => !base.some((b) => b.id === x.id))]
+}
+
 /** Fictícios + criados pelo usuário. */
 const todos = {
-  produtores: () => [...mock.produtores, ...criados.produtores],
-  fazendas: () => [...mock.fazendas, ...criados.fazendas],
-  talhoes: () => [...mock.talhoes, ...criados.talhoes],
-  analises: () => [...mock.analises, ...criados.analises],
-  produtos: () => [...mock.produtos, ...criados.produtos],
+  produtores: () => juntar(mock.produtores, criados.produtores),
+  fazendas: () => juntar(mock.fazendas, criados.fazendas),
+  talhoes: () => juntar(mock.talhoes, criados.talhoes),
+  analises: () => juntar(mock.analises, criados.analises),
+  produtos: () => juntar(mock.produtos, criados.produtos),
   metodos: () => [...METODOS_OFICIAIS, ...criados.metodos],
   recomendacoes: () => criados.recomendacoes,
+  usuarios: () => juntar(mock.usuarios, criados.usuarios),
 }
+
+/** Usuários atuais (fictícios + convidados/alterados). Síncrono porque a sessão simulada precisa na hora. */
+export const usuariosAtuais = () => todos.usuarios()
 
 function gravar<K extends keyof Criados>(lista: K, item: Criados[K][number] & { id: string }) {
   const arr = criados[lista] as (typeof item)[]
@@ -168,6 +180,9 @@ export const repositorioMemoria: Repositorio = {
   async marcarEnviada(empresaId, id) {
     const r = daEmpresa(todos.recomendacoes(), empresaId).find((x) => x.id === id)
     if (r) gravar('recomendacoes', { ...r, enviadoEm: new Date().toISOString() })
+  },
+  async salvarUsuario(u) {
+    return gravar('usuarios', u)
   },
 }
 

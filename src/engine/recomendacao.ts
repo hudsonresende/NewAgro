@@ -7,6 +7,7 @@
  */
 import type { AnaliseSolo, Produto, Talhao } from '@/domain/types'
 import { calcularDerivados } from './derivados'
+import { interpretarSolo, type ResultadoInterpretacao } from './interpretacao'
 import { consultarTabela } from './tabela'
 import type { ConfigMetodo, Passo } from './tipos'
 
@@ -57,9 +58,13 @@ export interface ResultadoRecomendacao {
   metodoVersao: string
   metodoNome: string
   plantasPorHa: number
+  /** Área do talhão quando a recomendação foi gerada (ha). */
+  areaHa?: number
   /** V% alvo do método usado (para o gráfico do relatório). */
   v2Alvo: number
   safra: string
+  /** Classes do solo (0–20 cm) pelas faixas do método. */
+  interpretacao: ResultadoInterpretacao[]
   itens: ItemRecomendacao[]
   derivados0a20: ReturnType<typeof calcularDerivados>
   derivados20a40: ReturnType<typeof calcularDerivados>
@@ -276,7 +281,7 @@ export function gerarRecomendacao(
     }),
   )
 
-  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, v2Alvo: v2, safra: analise.safra, itens, derivados0a20: d1, derivados20a40: d2 }
+  return { metodoId: metodo.id, metodoVersao: metodo.versao, metodoNome: metodo.nome, plantasPorHa: plantas, areaHa: talhao.areaHa, v2Alvo: v2, safra: analise.safra, interpretacao: interpretarSolo(metodo, analise.camada0a20), itens, derivados0a20: d1, derivados20a40: d2 }
 
   function itemNutriente(o: {
     id: Nutriente

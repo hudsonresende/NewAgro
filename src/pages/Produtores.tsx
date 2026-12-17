@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin, Plus } from 'lucide-react'
+import { Check, ChevronRight, MapPin, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -6,12 +6,14 @@ import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CampoTexto, Input } from '@/components/ui/input'
+import { CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
-import { usuarios } from '@/data/mock'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { SAFRA_ATUAL } from '@/domain/safra'
+import type { Fazenda, Produtor } from '@/domain/types'
+import { TotalSafra } from '@/components/TotalSafra'
+import { totalDaFazenda } from '@/engine/totalFazenda'
 
 const FASE: Record<string, string> = { plantio: 'Plantio', formacao: 'Formação', producao: 'Produção' }
 
@@ -58,41 +60,61 @@ export function Produtores() {
   )
 }
 
+export function validarProdutor(f: { nome: string; municipio: string; uf: string }): Record<string, string> {
+  const e: Record<string, string> = {}
+  if (f.nome.trim().length < 3) e.nome = 'Informe o nome (mínimo 3 letras).'
+  if (!f.municipio.trim()) e.municipio = 'Informe o município.'
+  if (!/^[A-Za-z]{2}$/.test(f.uf.trim())) e.uf = 'Use a sigla com 2 letras (ex.: MG).'
+  return e
+}
+
 export function NovoProdutor() {
   const { empresa, usuario } = useSessao()
   const pode = usePode()
+  if (!pode('criar', 'produtor')) return <EmptyState titulo="Sem permissão para cadastrar produtores" />
+  return <FormProdutor titulo="Novo produtor" inicial={{ id: crypto.randomUUID(), empresaId: empresa.id, nome: '', municipio: '', uf: '', tecnicoId: usuario.id }} />
+}
+
+export function EditarProdutor() {
+  const { produtorId = '' } = useParams()
+  const { empresa } = useSessao()
+  const pode = usePode()
+  const { dados: produtor, carregando } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
+  if (carregando) return null
+  if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
+  if (!pode('editar', 'produtor', { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este produtor" />
+  return <FormProdutor key={produtor.id} titulo="Editar produtor" inicial={produtor} />
+}
+
+function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }) {
+  const { empresa, usuario, usuarios } = useSessao()
+  const pode = usePode()
   const navegar = useNavigate()
-  const [f, setF] = useState({ nome: '', telefone: '', municipio: '', uf: '', tecnicoId: usuario.id })
+  const [f, setF] = useState({ nome: inicial.nome, telefone: inicial.telefone ?? '', municipio: inicial.municipio, uf: inicial.uf, tecnicoId: inicial.tecnicoId })
   const [erros, setErros] = useState<Record<string, string>>({})
   // Quem tem escopo de empresa escolhe o técnico responsável; o técnico cadastra na própria carteira.
   const escolheTecnico = pode('criar', 'produtor', { empresaId: empresa.id, tecnicoId: '__outro__' })
   const tecnicos = usuarios.filter((u) => u.vinculos.some((v) => v.empresaId === empresa.id && v.papelId === 'tecnico'))
-
-  if (!pode('criar', 'produtor')) return <EmptyState titulo="Sem permissão para cadastrar produtores" />
+  const opcoesTecnico = [usuario, ...tecnicos.filter((t) => t.id !== usuario.id)]
 
   async function salvar() {
-    const e: Record<string, string> = {}
-    if (f.nome.trim().length < 3) e.nome = 'Informe o nome (mínimo 3 letras).'
-    if (!f.municipio.trim()) e.municipio = 'Informe o município.'
-    if (!/^[A-Za-z]{2}$/.test(f.uf.trim())) e.uf = 'Use a sigla com 2 letras (ex.: MG).'
+    const e = validarProdutor(f)
     setErros(e)
     if (Object.keys(e).length) return
-    const id = crypto.randomUUID()
     await repositorio.salvarProdutor({
-      id,
-      empresaId: empresa.id,
+      ...inicial,
       nome: f.nome.trim(),
       telefone: f.telefone.trim() || undefined,
       municipio: f.municipio.trim(),
       uf: f.uf.trim().toUpperCase(),
-      tecnicoId: escolheTecnico ? f.tecnicoId : usuario.id,
+      tecnicoId: escolheTecnico ? f.tecnicoId : inicial.tecnicoId,
     })
-    navegar(`/produtores/${id}`)
+    navegar(`/produtores/${inicial.id}`)
   }
 
   return (
     <>
-      <PageHeader titulo="Novo produtor" />
+      <PageHeader titulo={titulo} />
       <Card>
         <CardContent className="grid gap-3 pt-4 md:grid-cols-2">
           <CampoTexto rotulo="Nome" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />
@@ -100,16 +122,12 @@ export function NovoProdutor() {
           <CampoTexto rotulo="Município" valor={f.municipio} aoMudar={(v) => setF({ ...f, municipio: v })} erro={erros.municipio} />
           <CampoTexto rotulo="UF" valor={f.uf} aoMudar={(v) => setF({ ...f, uf: v })} erro={erros.uf} maxLength={2} />
           {escolheTecnico && (
-            <label className="flex flex-col gap-1">
-              <span className="text-xs font-medium text-texto-suave">Técnico responsável</span>
-              <select className="h-10 rounded-lg border border-borda bg-superficie px-2 text-sm" value={f.tecnicoId} onChange={(e) => setF({ ...f, tecnicoId: e.target.value })}>
-                {[usuario, ...tecnicos.filter((t) => t.id !== usuario.id)].map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CampoSelecao
+              rotulo="Técnico responsável"
+              valor={f.tecnicoId}
+              opcoes={(opcoesTecnico.some((t) => t.id === f.tecnicoId) ? opcoesTecnico : [...opcoesTecnico, ...usuarios.filter((u) => u.id === f.tecnicoId)]).map((t) => [t.id, t.nome] as [string, string])}
+              aoMudar={(v) => setF({ ...f, tecnicoId: v })}
+            />
           )}
         </CardContent>
       </Card>
@@ -131,6 +149,7 @@ export function ProdutorDetalhe() {
   const { dados: fazendas = [] } = useConsulta(() => repositorio.listarFazendas(empresa.id, produtorId), [empresa.id, produtorId, versao])
   const { dados: talhoes = [] } = useConsulta(() => repositorio.listarTalhoes(empresa.id), [empresa.id, versao])
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id), [empresa.id])
+  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id), [empresa.id])
 
   if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
@@ -148,6 +167,13 @@ export function ProdutorDetalhe() {
       <PageHeader
         titulo={produtor.nome}
         descricao={`${produtor.municipio}/${produtor.uf}${produtor.telefone ? ` · ${produtor.telefone}` : ''}`}
+        acoes={
+          <Permitido acao="editar" recurso="produtor" alvo={alvo}>
+            <Link to={`/produtores/${produtor.id}/editar`} className={buttonVariants({ variant: 'secundario' })}>
+              <Pencil /> Editar
+            </Link>
+          </Permitido>
+        }
       />
       <div className="flex flex-col gap-4">
         {fazendas.length === 0 && <EmptyState titulo="Nenhuma fazenda cadastrada" descricao="Cadastre a primeira fazenda abaixo." />}
@@ -155,7 +181,7 @@ export function ProdutorDetalhe() {
           <Card key={f.id}>
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
-                <CardTitle>{f.nome}</CardTitle>
+                <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
                 <Permitido acao="criar" recurso="talhao" alvo={alvo}>
                   <Link to={`/fazendas/${f.id}/talhoes/novo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
                     <Plus /> Talhão
@@ -186,6 +212,13 @@ export function ProdutorDetalhe() {
                     </Link>
                   )
                 })}
+              <TotalSafra
+                total={totalDaFazenda(
+                  talhoes.filter((t) => t.fazendaId === f.id),
+                  recomendacoes,
+                  SAFRA_ATUAL,
+                )}
+              />
             </CardContent>
           </Card>
         ))}
@@ -209,5 +242,54 @@ export function ProdutorDetalhe() {
         </Permitido>
       </div>
     </>
+  )
+}
+
+function NomeFazenda({ fazenda, alvo, aoSalvar }: { fazenda: Fazenda; alvo: { empresaId: string; tecnicoId: string }; aoSalvar: () => void }) {
+  const pode = usePode()
+  const [editando, setEditando] = useState(false)
+  const [nome, setNome] = useState(fazenda.nome)
+  if (!editando)
+    return (
+      <div className="flex items-center gap-1">
+        <CardTitle>{fazenda.nome}</CardTitle>
+        {pode('editar', 'fazenda', alvo) && (
+          <Button variant="fantasma" tamanho="sm" aria-label={`Renomear ${fazenda.nome}`} onClick={() => setEditando(true)}>
+            <Pencil className="size-4" />
+          </Button>
+        )}
+      </div>
+    )
+  async function salvar() {
+    if (nome.trim().length < 2) return
+    await repositorio.salvarFazenda({ ...fazenda, nome: nome.trim() })
+    setEditando(false)
+    aoSalvar()
+  }
+  return (
+    <form
+      className="flex flex-1 items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void salvar()
+      }}
+    >
+      <Input aria-label="Nome da fazenda" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus className="h-9" />
+      <Button type="submit" variant="secundario" tamanho="sm" aria-label="Salvar nome da fazenda">
+        <Check className="size-4" />
+      </Button>
+      <Button
+        type="button"
+        variant="fantasma"
+        tamanho="sm"
+        aria-label="Cancelar"
+        onClick={() => {
+          setNome(fazenda.nome)
+          setEditando(false)
+        }}
+      >
+        <X className="size-4" />
+      </Button>
+    </form>
   )
 }

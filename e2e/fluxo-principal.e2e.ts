@@ -82,3 +82,22 @@ test('a barra de ação não cobre os campos e fica visível ao rolar', async ({
   expect(caixaCampo.y + caixaCampo.height <= caixaBotaoDepois.y || caixaCampo.y >= caixaBotaoDepois.y + caixaBotaoDepois.height).toBeTruthy()
   expect(caixaBotao.height).toBeGreaterThan(40)
 })
+
+test('fazenda mostra quanto comprar na safra, somando os talhões', async ({ page }) => {
+  await page.goto('/talhoes/t1/recomendacao?analise=a1')
+  await page.getByLabel(/N na folha/).fill('28')
+  await page.getByRole('button', { name: /Gerar relatório do produtor/ }).click()
+  await expect(page).toHaveURL(/\/r\//)
+
+  await page.goto('/produtores/p1')
+  const compras = page.getByRole('region', { name: /Compras da safra/ })
+  // Talhão 1 (4,5 ha): ureia 489 kg/ha × 4,5 = 2.200,5 ≈ 2.201 kg; calcário 0,68 × 4,5 = 3,06 t; gesso 0,17 × 4,5 = 0,77 t
+  await expect(compras.getByText('Ureia')).toBeVisible()
+  await expect(compras).toContainText('2.201 kg')
+  await expect(compras).toContainText('3,06 t')
+  await expect(compras).toContainText('0,77 t')
+  await expect(compras.getByRole('note')).toContainText('falta recomendação em Talhão 2 – Encosta')
+  // abre o detalhe por talhão
+  await compras.getByText('Calcário').click()
+  await expect(compras.getByRole('group').filter({ hasText: 'Calcário' }).getByText('Talhão 1 – Baixada')).toBeVisible()
+})

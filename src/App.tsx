@@ -3,11 +3,12 @@ import { SessaoProvider } from '@/auth/sessao'
 import { AppShell, Mais } from '@/components/layout/AppShell'
 import { Admin, Empresa } from '@/pages/Admin'
 import { DesignSystem } from '@/pages/DesignSystem'
+import { Equipe } from '@/pages/Equipe'
 import { Inicio } from '@/pages/Inicio'
 import { MetodoDetalhe, Metodos } from '@/pages/Metodos'
 import { NovaAnalise } from '@/pages/NovaAnalise'
-import { NovoProdutor, ProdutorDetalhe, Produtores } from '@/pages/Produtores'
-import { NovoTalhao } from '@/pages/NovoTalhao'
+import { EditarProdutor, NovoProdutor, ProdutorDetalhe, Produtores } from '@/pages/Produtores'
+import { EditarTalhao, NovoTalhao } from '@/pages/NovoTalhao'
 import { Produtos } from '@/pages/Produtos'
 import { Recomendacao } from '@/pages/Recomendacao'
 import { RelatorioProdutor } from '@/pages/RelatorioProdutor'
@@ -25,12 +26,15 @@ export default function App() {
             <Route path="produtores/:produtorId" element={<ProdutorDetalhe />} />
             <Route path="fazendas/:fazendaId/talhoes/novo" element={<NovoTalhao />} />
             <Route path="talhoes/:talhaoId" element={<Talhao />} />
+            <Route path="talhoes/:talhaoId/editar" element={<EditarTalhao />} />
+            <Route path="produtores/:produtorId/editar" element={<EditarProdutor />} />
             <Route path="talhoes/:talhaoId/analise/nova" element={<NovaAnalise />} />
             <Route path="talhoes/:talhaoId/recomendacao" element={<Recomendacao />} />
             <Route path="metodos" element={<Metodos />} />
             <Route path="metodos/:metodoId" element={<MetodoDetalhe />} />
             <Route path="produtos" element={<Produtos />} />
             <Route path="empresa" element={<Empresa />} />
+            <Route path="equipe" element={<Equipe />} />
             <Route path="admin" element={<Admin />} />
             <Route path="mais" element={<Mais />} />
             <Route path="design" element={<DesignSystem />} />

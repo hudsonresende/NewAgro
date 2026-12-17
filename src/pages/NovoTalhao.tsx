@@ -8,7 +8,7 @@ import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/componen
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
-import type { Especie, Fase } from '@/domain/types'
+import type { Especie, Fase, Talhao } from '@/domain/types'
 
 interface Form {
   nome: string
@@ -34,45 +34,73 @@ export function validarTalhao(f: Form, anoAtual = new Date().getFullYear()): Rec
   return e
 }
 
+const FORM_VAZIO: Form = {
+  nome: '',
+  areaHa: null,
+  entreLinhas: null,
+  entrePlantas: null,
+  especie: 'arabica',
+  variedade: '',
+  anoPlantio: null,
+  fase: 'producao',
+  irrigado: false,
+  produtividade: null,
+}
+
+const paraForm = (t: Talhao): Form => ({
+  nome: t.nome,
+  areaHa: t.areaHa,
+  entreLinhas: t.espacamentoEntreLinhasM,
+  entrePlantas: t.espacamentoEntrePlantasM,
+  especie: t.especie,
+  variedade: t.variedade ?? '',
+  anoPlantio: t.anoPlantio,
+  fase: t.fase,
+  irrigado: t.irrigado,
+  produtividade: t.produtividadeEsperadaScHa,
+})
+
 export function NovoTalhao() {
   const { fazendaId = '' } = useParams()
   const { empresa } = useSessao()
   const pode = usePode()
-  const navegar = useNavigate()
   const { dados: fazenda, carregando } = useConsulta(() => repositorio.obterFazenda(empresa.id, fazendaId), [empresa.id, fazendaId])
   const { dados: produtor } = useConsulta(
     async () => (fazenda ? repositorio.obterProdutor(empresa.id, fazenda.produtorId) : undefined),
     [empresa.id, fazenda?.produtorId],
   )
-  const [f, setF] = useState<Form>({
-    nome: '',
-    areaHa: null,
-    entreLinhas: null,
-    entrePlantas: null,
-    especie: 'arabica',
-    variedade: '',
-    anoPlantio: null,
-    fase: 'producao',
-    irrigado: false,
-    produtividade: null,
-  })
-  const [erros, setErros] = useState<Record<string, string>>({})
-
   if (carregando) return null
   if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
   if (!pode('criar', 'talhao', { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para cadastrar talhões aqui" />
+  return <FormTalhao titulo="Novo talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} inicial={FORM_VAZIO} base={{ id: crypto.randomUUID(), empresaId: empresa.id, fazendaId }} />
+}
 
+export function EditarTalhao() {
+  const { talhaoId = '' } = useParams()
+  const { empresa } = useSessao()
+  const pode = usePode()
+  const { dados: ctx, carregando } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
+  if (carregando) return null
+  if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
+  const { talhao, fazenda, produtor } = ctx
+  if (!pode('editar', 'talhao', { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este talhão" />
+  return <FormTalhao key={talhao.id} titulo="Editar talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} inicial={paraForm(talhao)} base={talhao} />
+}
+
+function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; descricao: string; inicial: Form; base: Pick<Talhao, 'id' | 'empresaId' | 'fazendaId'> }) {
+  const navegar = useNavigate()
+  const [f, setF] = useState<Form>(inicial)
+  const [erros, setErros] = useState<Record<string, string>>({})
   const plantasHa = f.entreLinhas && f.entrePlantas ? Math.round(10000 / (f.entreLinhas * f.entrePlantas)) : null
 
   async function salvar() {
     const e = validarTalhao(f)
     setErros(e)
     if (Object.keys(e).length) return
-    const id = crypto.randomUUID()
     await repositorio.salvarTalhao({
-      id,
-      empresaId: empresa.id,
-      fazendaId,
+      id: base.id,
+      empresaId: base.empresaId,
+      fazendaId: base.fazendaId,
       nome: f.nome.trim(),
       areaHa: f.areaHa!,
       espacamentoEntreLinhasM: f.entreLinhas!,
@@ -84,12 +112,12 @@ export function NovoTalhao() {
       irrigado: f.irrigado,
       produtividadeEsperadaScHa: f.produtividade,
     })
-    navegar(`/talhoes/${id}`)
+    navegar(`/talhoes/${base.id}`)
   }
 
   return (
     <>
-      <PageHeader titulo="Novo talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} />
+      <PageHeader titulo={titulo} descricao={descricao} />
       <Card>
         <CardContent className="grid gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           <CampoTexto rotulo="Nome do talhão" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />

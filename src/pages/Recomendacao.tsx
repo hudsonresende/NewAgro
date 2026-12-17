@@ -2,6 +2,7 @@ import { ChevronDown, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
+import { ClassesSolo } from '@/components/ClassesSolo'
 import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { AConferir } from '@/components/ui/badge'
@@ -104,6 +105,15 @@ export function Recomendacao() {
             aoMudar={(v) => setParams({ ...params, produtoP: v || null })}
           />
           <Seletor rotulo="Produto para K₂O" valor={params.produtoK} opcoes={comGarantia('K2O')} aoMudar={(v) => setParams({ ...params, produtoK: v })} />
+        </CardContent>
+      </Card>
+
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle>Como está o solo (0–20 cm)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ClassesSolo itens={resultado.interpretacao} />
         </CardContent>
       </Card>
 

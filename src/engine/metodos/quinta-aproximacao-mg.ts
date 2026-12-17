@@ -29,6 +29,29 @@ export const quintaAproximacaoMG: ConfigMetodo = {
     gatilhos: { caMax: 0.4, alMin: 0.5, mMin: 30 },
     fracaoDaNC: 0.25,
   },
+  interpretacao: [
+    {
+      variavel: 'K',
+      nome: 'Potássio',
+      unidade: 'mg/dm³',
+      faixas: [
+        { classe: 'baixo', min: null, max: 60 },
+        { classe: 'medio', min: 60, max: 120 },
+        { classe: 'bom', min: 120, max: 200 },
+        { classe: 'alto', min: 200, max: null },
+      ],
+      fonte: 'Mesmas faixas de K da tabela de K₂O da 5ª Aproximação (pesquisa do projeto, seção 9)',
+      aConferir: true,
+      observacao: 'Nomes das classes a confirmar no livro ou com o Salmo.',
+    },
+    // As demais ainda não têm faixas com fonte no projeto: ficam vazias até serem cadastradas.
+    { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'Faixas dependem de argila ou P-rem.' },
+    { variavel: 'Ca', nome: 'Cálcio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
+    { variavel: 'Mg', nome: 'Magnésio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
+    { variavel: 'MO', nome: 'Matéria orgânica', unidade: 'dag/kg', faixas: [], fonte: '', aConferir: true },
+    { variavel: 'V', nome: 'Saturação por bases', unidade: '%', faixas: [], fonte: '', aConferir: true },
+    { variavel: 'm', nome: 'Saturação por alumínio', unidade: '%', faixas: [], fonte: '', aConferir: true },
+  ],
   tabelas: [
     {
       id: 'n-producao',
