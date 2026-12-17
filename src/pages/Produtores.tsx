@@ -1,4 +1,4 @@
-import { Check, ChevronRight, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -167,11 +167,18 @@ export function ProdutorDetalhe() {
         titulo={produtor.nome}
         descricao={`${produtor.municipio}/${produtor.uf}${produtor.telefone ? ` · ${produtor.telefone}` : ''}`}
         acoes={
-          <Permitido acao="editar" recurso="produtor" alvo={alvo}>
-            <Link to={`/produtores/${produtor.id}/editar`} className={buttonVariants({ variant: 'secundario' })}>
-              <Pencil /> Editar
-            </Link>
-          </Permitido>
+          <>
+            <Permitido acao="ver" recurso="plano" alvo={alvo}>
+              <Link to={`/produtores/${produtor.id}/plano`} className={buttonVariants({ variant: 'secundario' })}>
+                <CalendarDays /> Plano da safra
+              </Link>
+            </Permitido>
+            <Permitido acao="editar" recurso="produtor" alvo={alvo}>
+              <Link to={`/produtores/${produtor.id}/editar`} className={buttonVariants({ variant: 'secundario' })}>
+                <Pencil /> Editar
+              </Link>
+            </Permitido>
+          </>
         }
       />
       <div className="flex flex-col gap-4">

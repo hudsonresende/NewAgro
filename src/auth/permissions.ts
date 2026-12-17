@@ -18,6 +18,10 @@ export const RECURSOS = [
   'metodo',
   'produto',
   'relatorio',
+  /** Plano da safra (operações, execução e custos). */
+  'plano',
+  /** Estoque de insumos do produtor. */
+  'estoque',
 ] as const
 export type Recurso = (typeof RECURSOS)[number]
 
@@ -63,6 +67,7 @@ export const PAPEIS_PADRAO: Papel[] = [
     permissoes: [
       ...todas(DADOS_DE_CAMPO, ['ver', 'criar', 'editar'], 'carteira'),
       ...todas(['recomendacao', 'relatorio'], ['ver', 'criar', 'editar', 'enviar'], 'carteira'),
+      ...todas(['plano', 'estoque'], ['ver', 'criar', 'editar', 'excluir'], 'carteira'),
       ...todas(['metodo', 'produto'], ['ver'], 'empresa'),
     ],
   },
@@ -72,7 +77,8 @@ export const PAPEIS_PADRAO: Papel[] = [
     descricao: 'Lança análises e cadastros; não envia recomendação.',
     permissoes: [
       ...todas(DADOS_DE_CAMPO, ['ver', 'criar', 'editar'], 'carteira'),
-      ...todas(['recomendacao', 'relatorio', 'metodo', 'produto'], ['ver'], 'carteira'),
+      ...todas(['recomendacao', 'relatorio', 'metodo', 'produto', 'plano'], ['ver'], 'carteira'),
+      ...todas(['estoque'], ['ver', 'criar'], 'carteira'),
     ],
   },
   {
