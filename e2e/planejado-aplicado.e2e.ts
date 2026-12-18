@@ -31,6 +31,10 @@ test('registrar aplicação diferente do planejado: o plano fica, a diferença a
   // a folha abre com o planejado preenchido e mostra o estoque de cada produto
   await expect(folha.getByRole('group', { name: 'Produto 3' }).getByLabel(/^Dose/)).toHaveValue('2')
   await expect(folha.getByLabel('Estoque de Stoller Boro')).toHaveText('No galpão: 140 L · previsto no plano: 144 L')
+  // nome de produto comprido não empurra a dose para fora da folha (celular)
+  const dose = await folha.getByRole('group', { name: 'Produto 1' }).getByLabel(/^Dose/).boundingBox()
+  const caixaFolha = await folha.boundingBox()
+  expect(dose!.x + dose!.width).toBeLessThanOrEqual(caixaFolha!.x + caixaFolha!.width)
   await folha.getByRole('group', { name: 'Produto 3' }).getByLabel(/^Dose/).fill('1,5')
   await folha.getByRole('button', { name: 'Tirar produto 4' }).click()
   await folha.getByLabel('Observação (opcional)').fill('Magnésio ficou para a próxima')
