@@ -12,6 +12,7 @@ Contexto de negócio completo: `conhecimento/agro-salmo-contexto.md` (arquivos d
 - **Permissões:** toda tela e botão consulta `pode()` / `usePode()` / `<Permitido>` (`src/auth`). Papéis são dados, não `if` espalhado.
 - **Máximo de informação, mínimo de cliques.** Mobile first; o layout muda por largura (barra inferior no celular, menu lateral no PC).
 - **Design system:** cores, raios e fontes só por tokens em `src/index.css`; componentes reaproveitáveis em `src/components/ui`. Nada de cor fixa nas telas.
+- **Layout no padrão do UaiTreino** (projeto do Hudson): PC a partir de 1024 px (`lg:`; `useTelaGrande` é o único lugar que pergunta a largura em JS). Largura por tipo de tela em `src/lib/larguraDaTela.ts`. Menu em `src/lib/navegacao.ts` (celular: Início, Produtores, "+" e Mais). Todo título de tela por `PageHeader` (barra fixa, título que encolhe no celular, caminho no PC). Ação principal na `BarraAcoes`, com `data-salvar` (Ctrl/⌘ + Enter); em edição, Salvar apagado até mudar. Celular: campo com 16 px, alvo de toque de 44 px. Janela por cima = `Folha` (de baixo no celular, no meio no PC).
 - Fora do MVP (não desenvolver sem pedido): custo de produção, manejo de pragas por talhão.
 
 ## Estrutura

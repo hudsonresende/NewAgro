@@ -8,7 +8,7 @@ import { comecarNaBaseDoSalmo, irPeloMenu } from './apoio'
 test.beforeEach(async ({ page }) => comecarNaBaseDoSalmo(page))
 
 test('abre como o Salmo, só com os dois produtores das planilhas', async ({ page }) => {
-  await expect(page.getByText('Consultoria do Salmo')).toBeVisible()
+  await expect(page.getByText(/Consultoria do Salmo · safra/)).toBeVisible()
   await irPeloMenu(page, 'Produtores')
   const lista = page.getByRole('main').getByRole('link').filter({ hasNotText: /Novo produtor|Voltar/ })
   await expect(lista).toHaveText(['José Orlando', 'Valdir'])

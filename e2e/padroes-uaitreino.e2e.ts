@@ -72,3 +72,68 @@ test('PC: Ctrl + Enter salva a tela (botão marcado como salvar)', async ({ page
   await expect(page).toHaveURL(/\/talhoes\/t1$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Talhão do atalho')
 })
+
+// ---- Pacote B: a casca (cabeçalho, menu e "+") ----
+
+test('"+" (Criar): nova análise escolhendo o talhão, sem navegar antes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Criar' }).filter({ visible: true }).click()
+  const folha = page.getByRole('dialog', { name: 'Criar' })
+  await folha.getByRole('button', { name: /Nova análise de solo/ }).click()
+  const escolha = page.getByRole('dialog', { name: /Nova análise: escolha o talhão/ })
+  await escolha.getByLabel('Filtrar').fill('Baixada')
+  await escolha.getByRole('button', { name: /Talhão 1 – Baixada/ }).click()
+  await expect(page).toHaveURL(/\/talhoes\/t1\/analise\/nova$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Nova análise de solo' })).toBeVisible()
+})
+
+test('"+" (Criar): Esc fecha a janela', async ({ page }) => {
+  await page.getByRole('button', { name: 'Criar' }).filter({ visible: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Criar' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Criar' })).toBeHidden()
+})
+
+test('celular: barra com Início, Produtores, "+" e Mais; Métodos e a simulação moram em Mais', async ({ page }) => {
+  test.skip(!ehCelular(page), 'barra inferior, só no celular')
+  const barra = page.getByRole('navigation', { name: 'Navegação principal' })
+  await expect(barra.getByRole('link')).toHaveText(['Início', 'Produtores', 'Mais'])
+  await expect(barra.getByRole('button', { name: 'Criar' })).toBeVisible()
+  await barra.getByRole('link', { name: 'Mais' }).click()
+  await expect(page.getByRole('navigation', { name: 'Mais telas' }).getByRole('link', { name: 'Métodos' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Usuário' })).toBeVisible()
+})
+
+test('celular: o título grande rola e reaparece na barra do topo', async ({ page }) => {
+  test.skip(!ehCelular(page), 'gesto de celular')
+  await page.goto('/talhoes/t1')
+  const tituloDaBarra = page.locator('[data-cabecalho] p[aria-hidden]')
+  await expect(tituloDaBarra).toHaveText('Talhão 1 – Baixada')
+  await expect(tituloDaBarra).toHaveCSS('opacity', '0')
+  await page.locator('main').evaluate((m) => m.scrollBy(0, 300))
+  await expect(tituloDaBarra).toHaveCSS('opacity', '1')
+  // a barra fica presa no topo enquanto a página rola
+  expect((await page.locator('[data-cabecalho]').boundingBox())!.y).toBeLessThanOrEqual(1)
+})
+
+test('PC: título na barra com o caminho até a seção', async ({ page }) => {
+  test.skip(ehCelular(page), 'só no PC')
+  await page.goto('/talhoes/t1')
+  const cabecalho = page.locator('[data-cabecalho]')
+  await expect(cabecalho.getByRole('heading', { level: 1 })).toHaveText('Talhão 1 – Baixada')
+  await cabecalho.getByRole('link', { name: 'Produtores' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produtores')
+  await expect(page).toHaveTitle('Produtores · NewAgro')
+})
+
+test('PC: menu em grupos, recolhe para os ícones e lembra a escolha', async ({ page }) => {
+  test.skip(ehCelular(page), 'só no PC')
+  const menu = page.locator('aside')
+  await expect(menu.getByText('Configuração')).toBeVisible()
+  await menu.getByRole('button', { name: 'Recolher o menu' }).click()
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBeLessThanOrEqual(80) // espera a animação de 200 ms
+  await expect(menu.getByRole('link', { name: 'Produtores' })).toBeVisible() // o nome continua para o leitor de tela e na dica
+  await page.reload()
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBeLessThanOrEqual(80) // espera a animação de 200 ms
+  await menu.getByRole('button', { name: 'Abrir o menu' }).click()
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBeGreaterThan(200)
+})

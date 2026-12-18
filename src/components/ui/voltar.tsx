@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronLeft } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useBlocker } from 'react-router'
 import { useTelaGrande } from '@/lib/telaGrande'
@@ -12,9 +12,18 @@ export type DestinoVoltar = string | { celular: string; pc: string }
  * Botão "Voltar" das telas: sobe um nível na jornada (ex.: talhão → produtor), sempre para o mesmo lugar,
  * mesmo quando a tela foi aberta por um link. Se a tela tiver alterações não salvas, quem segura é o useAvisoAoSair.
  */
-export function BotaoVoltar({ para, rotulo = 'Voltar', className }: { para: DestinoVoltar; rotulo?: string; className?: string }) {
+export function BotaoVoltar({ para, rotulo = 'Voltar', className, icone }: { para: DestinoVoltar; rotulo?: string; className?: string; icone?: boolean }) {
   const pc = useTelaGrande()
   const destino = typeof para === 'string' ? para : pc ? para.pc : para.celular
+  if (icone) {
+    // No cabeçalho: só a seta, com alvo de 44 px; o nome fica para o leitor de tela e para a dica do mouse.
+    return (
+      <Link to={destino} title={rotulo} className={cn('-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-texto hover:bg-marca-50 lg:size-10', className)}>
+        <ChevronLeft className="size-6" aria-hidden />
+        <span className="sr-only">{rotulo}</span>
+      </Link>
+    )
+  }
   return (
     <Link to={destino} className={cn(buttonVariants({ variant: 'fantasma', tamanho: 'sm' }), '-ml-3', className)}>
       <ArrowLeft /> {rotulo}
