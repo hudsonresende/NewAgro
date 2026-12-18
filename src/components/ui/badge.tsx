@@ -2,17 +2,17 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { HTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
-const badgeVariants = cva('inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', {
+const badgeVariants = cva('inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-legenda font-medium', {
   variants: {
     variant: {
       neutro: 'bg-marca-50 text-marca-700',
       terra: 'bg-terra-100 text-terra-500',
       alerta: 'bg-alerta-fundo text-alerta',
-      'muito-baixo': 'bg-classe-muito-baixo text-white',
-      baixo: 'bg-classe-baixo text-white',
-      medio: 'bg-classe-medio text-white',
-      bom: 'bg-classe-bom text-white',
-      alto: 'bg-classe-alto text-white',
+      'muito-baixo': 'bg-classe-muito-baixo text-sobre-cor',
+      baixo: 'bg-classe-baixo text-sobre-cor',
+      medio: 'bg-classe-medio text-sobre-cor',
+      bom: 'bg-classe-bom text-sobre-cor',
+      alto: 'bg-classe-alto text-sobre-cor',
     },
   },
   defaultVariants: { variant: 'neutro' },

@@ -5,7 +5,7 @@ import { usePode } from '@/auth/sessao'
 import { TotalSafra } from '@/components/TotalSafra'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { useLinkProdutor } from '@/data/useLinkProdutor'
@@ -34,7 +34,7 @@ export function RelatorioFazenda() {
   if (!dados)
     return (
       <div className="p-6">
-        <EmptyState titulo="Relatório não encontrado" descricao="No protótipo, o relatório só abre no mesmo aparelho em que foi gerado." />
+        <EstadoVazio titulo="Relatório não encontrado" descricao="No protótipo, o relatório só abre no mesmo aparelho em que foi gerado." />
       </div>
     )
 
@@ -51,7 +51,7 @@ export function RelatorioFazenda() {
     return (
       <div className="p-6">
         {voltar}
-        <EmptyState titulo={`Nenhuma recomendação na safra ${safra}`} descricao="Gere a recomendação da fazenda para montar o relatório." />
+        <EstadoVazio titulo={`Nenhuma recomendação na safra ${safra}`} descricao="Gere a recomendação da fazenda para montar o relatório." />
       </div>
     )
 
@@ -79,7 +79,7 @@ export function RelatorioFazenda() {
       {podeEnviar && (
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-2">
           {voltar}
-          <span className="hidden text-xs text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
+          <span className="hidden text-legenda text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
           <InfoLink ativo={acesso.ativo} aoRevogar={acesso.revogar} />
           <Button tamanho="sm" onClick={enviar}>
             <Send /> {todasEnviadas ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'}
@@ -87,12 +87,12 @@ export function RelatorioFazenda() {
         </div>
       )}
 
-      <header className="px-5 py-6 text-white" style={{ backgroundColor: corMarca }}>
+      <header className="px-5 py-6 text-sobre-cor" style={{ backgroundColor: corMarca }}>
         <div className="mx-auto max-w-2xl">
-          <p className="text-sm opacity-80">{empresaNome}</p>
-          <h1 className="mt-1 text-2xl font-semibold">Adubação do café · {fazenda.nome}</h1>
-          <p className="text-sm opacity-90">Safra {safra}</p>
-          <p className="mt-1 text-sm opacity-90">
+          <p className="text-apoio opacity-80">{empresaNome}</p>
+          <h1 className="mt-1 text-titulo font-semibold">Adubação do café · {fazenda.nome}</h1>
+          <p className="text-apoio opacity-90">Safra {safra}</p>
+          <p className="mt-1 text-apoio opacity-90">
             {produtor.nome} · {linhas.length} talh{linhas.length > 1 ? 'ões' : 'ão'} · {formatarNumero(area, area % 1 ? 2 : 0)} ha
           </p>
         </div>
@@ -102,17 +102,17 @@ export function RelatorioFazenda() {
         <TotalSafra total={total} />
 
         <section aria-label="Resumo por talhão">
-          <h2 className="mb-2 text-lg font-semibold">Resumo por talhão (por hectare)</h2>
+          <h2 className="mb-2 text-destaque font-semibold">Resumo por talhão (por hectare)</h2>
           <Card>
             <CardContent className="overflow-x-auto pt-4">
-              <table className="w-full min-w-max text-sm">
+              <table className="w-full min-w-max text-apoio">
                 <thead className="text-left text-texto-suave">
                   <tr>
                     <th className="sticky left-0 bg-superficie py-1 pr-3 font-medium">Talhão</th>
                     {colunas.map((c) => (
                       <th key={c.id} className="py-1 pr-3 font-medium">
                         {c.titulo}
-                        <span className="block text-xs font-normal">{c.unidade}</span>
+                        <span className="block text-legenda font-normal">{c.unidade}</span>
                       </th>
                     ))}
                   </tr>
@@ -146,8 +146,8 @@ export function RelatorioFazenda() {
           const prod = rec.parametros.produtividade ?? talhao.produtividadeEsperadaScHa
           return (
             <section key={talhao.id} id={`talhao-${talhao.id}`} aria-label={`Talhão ${talhao.nome}`} className="scroll-mt-16">
-              <h2 className="text-lg font-semibold">{talhao.nome}</h2>
-              <p className="mb-2 text-sm text-texto-suave">
+              <h2 className="text-destaque font-semibold">{talhao.nome}</h2>
+              <p className="mb-2 text-apoio text-texto-suave">
                 {(r.areaHa ?? talhao.areaHa).toLocaleString('pt-BR')} ha{prod ? ` · produção esperada ${prod.toLocaleString('pt-BR')} sc/ha` : ''}
                 {r.media && ` · dose única da propriedade (média de ${r.media.amostras} amostras)`}
               </p>
@@ -170,7 +170,7 @@ export function RelatorioFazenda() {
           )
         })}
 
-        <footer className="text-xs text-texto-suave">
+        <footer className="text-legenda text-texto-suave">
           Método: {linhas[0].rec.resultado.metodoNome ?? linhas[0].rec.metodoId} ({linhas[0].rec.metodoVersao}). Gerado em{' '}
           {new Date(linhas.map((l) => l.rec.criadoEm).sort().at(-1)!).toLocaleDateString('pt-BR')}. Protótipo com dados fictícios.
         </footer>

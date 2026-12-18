@@ -20,8 +20,8 @@ function ItemPasso({ passo }: { passo: Passo }) {
   return (
     <li className="rounded-lg border border-borda">
       <button className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
-        <span className="text-sm font-medium">{passo.titulo}</span>
-        <span className="flex items-center gap-2 text-sm">
+        <span className="text-apoio font-medium">{passo.titulo}</span>
+        <span className="flex items-center gap-2 text-apoio">
           {passo.aConferir && <AConferir />}
           <strong>{formatarNumero(passo.resultado)}</strong>
           <span className="text-texto-suave">{passo.unidade}</span>
@@ -29,7 +29,7 @@ function ItemPasso({ passo }: { passo: Passo }) {
         </span>
       </button>
       {aberto && (
-        <div className="flex flex-col gap-2 border-t border-borda bg-fundo px-3 py-2 text-sm">
+        <div className="flex flex-col gap-2 border-t border-borda bg-fundo px-3 py-2 text-apoio">
           <code className="rounded bg-superficie px-2 py-1">{passo.formula}</code>
           <p className="text-texto-suave">
             {Object.entries(passo.entradas)
@@ -37,7 +37,7 @@ function ItemPasso({ passo }: { passo: Passo }) {
               .join(' · ')}
           </p>
           <p>{passo.explicacao}</p>
-          {passo.fonte && <p className="text-xs text-texto-suave">Fonte: {passo.fonte}</p>}
+          {passo.fonte && <p className="text-legenda text-texto-suave">Fonte: {passo.fonte}</p>}
         </div>
       )}
     </li>

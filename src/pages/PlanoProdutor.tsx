@@ -8,7 +8,7 @@ import { usePode, useSessao } from '@/auth/sessao'
 import { AvisoLink, InfoLink } from '@/components/LinkProdutor'
 import { useLinkProdutor } from '@/data/useLinkProdutor'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { usePlano } from '@/data/usePlano'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import { dataBR, qtd } from '@/lib/utils'
@@ -23,7 +23,7 @@ export function PlanoProdutor() {
   const acesso = useLinkProdutor('plano', produtorId, safra)
   const { produtor, carregando, talhoes, resumo } = usePlano(produtorId, safra)
   if (carregando || acesso.carregando) return null
-  if (!produtor) return <EmptyState titulo="Plano não encontrado" />
+  if (!produtor) return <EstadoVazio titulo="Plano não encontrado" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
   const interno = pode('ver', 'plano', alvo)
   if (!interno && acesso.situacao !== 'ok') return <AvisoLink situacao={acesso.situacao} />
@@ -59,21 +59,21 @@ export function PlanoProdutor() {
           )}
         </div>
       </div>
-      <header className="px-5 py-6 text-white" style={{ backgroundColor: empresa.marca.corPrimaria }}>
+      <header className="px-5 py-6 text-sobre-cor" style={{ backgroundColor: empresa.marca.corPrimaria }}>
         <div className="mx-auto max-w-3xl">
-          <p className="text-sm opacity-80">{empresa.marca.nomeExibicao}</p>
-          <h1 className="mt-1 text-2xl font-semibold">Plano da safra {safra}</h1>
-          <p className="text-sm opacity-90">{produtor.nome}</p>
+          <p className="text-apoio opacity-80">{empresa.marca.nomeExibicao}</p>
+          <h1 className="mt-1 text-titulo font-semibold">Plano da safra {safra}</h1>
+          <p className="text-apoio opacity-90">{produtor.nome}</p>
         </div>
       </header>
       <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-5 pb-10">
-        {resumo.operacoes.length === 0 && <EmptyState titulo="Nenhuma operação planejada" />}
+        {resumo.operacoes.length === 0 && <EstadoVazio titulo="Nenhuma operação planejada" />}
         {resumo.operacoes.map((o) => (
           <section key={o.operacao.id} className="rounded-cartao border border-borda bg-superficie p-4" aria-label={`${o.operacao.nome} ${dataBR(o.operacao.dataSugerida)}`}>
             <h2 className="font-semibold">
               {dataBR(o.operacao.dataSugerida)} · {o.operacao.nome}
             </h2>
-            <p className="text-sm text-texto-suave">
+            <p className="text-apoio text-texto-suave">
               {talhoes
                 .filter((t) => o.operacao.talhaoIds.includes(t.id))
                 .map((t) => t.nome)
@@ -82,7 +82,7 @@ export function PlanoProdutor() {
               {o.operacao.aplicadaEm && ` · aplicada em ${dataBR(o.operacao.aplicadaEm)}`}
             </p>
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full min-w-max text-sm">
+              <table className="w-full min-w-max text-apoio">
                 <thead className="text-left text-texto-suave">
                   <tr>
                     <th className="py-1 pr-3 font-medium">Produto</th>
@@ -105,14 +105,14 @@ export function PlanoProdutor() {
                 </tbody>
               </table>
             </div>
-            <details className="mt-2 text-sm" open>
+            <details className="mt-2 text-apoio" open>
               <summary className="cursor-pointer font-medium">Ordem de mistura no tanque</summary>
               <OrdemMistura resumo={o} />
             </details>
           </section>
         ))}
         {receituario && (
-          <p className="flex gap-2 rounded-cartao border border-alerta p-3 text-sm" role="note">
+          <p className="flex gap-2 rounded-cartao border border-alerta p-3 text-apoio" role="note">
             <ShieldAlert className="size-5 shrink-0 text-alerta" />
             Os defensivos deste plano só podem ser comprados e aplicados com receituário agronômico emitido por profissional habilitado. Use EPI e respeite o
             intervalo de segurança da bula.

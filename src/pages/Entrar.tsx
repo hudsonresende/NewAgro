@@ -31,14 +31,14 @@ export function Entrar() {
   }
 
   return (
-    <main className="flex min-h-full items-start justify-center bg-fundo p-4 md:items-center md:p-8">
-      <form onSubmit={enviar} className="w-full max-w-md rounded-cartao border border-borda bg-superficie p-5 shadow-sm md:p-6">
+    <main className="flex min-h-full items-start justify-center bg-fundo p-4 lg:items-center lg:p-8">
+      <form onSubmit={enviar} className="w-full max-w-md rounded-cartao border border-borda bg-superficie p-5 shadow-sm lg:p-6">
         <div className="mb-4 flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-9" />
-          <span className="text-xl font-semibold text-marca-700">NewAgro</span>
+          <span className="text-subtitulo font-semibold text-marca-700">NewAgro</span>
         </div>
-        <h1 className="text-xl font-semibold">Entrar</h1>
-        <p className="mt-1 mb-4 text-sm text-texto-suave">Protótipo: escolha com qual usuário entrar. Não há senha.</p>
+        <h1 className="text-subtitulo font-semibold">Entrar</h1>
+        <p className="mt-1 mb-4 text-apoio text-texto-suave">Protótipo: escolha com qual usuário entrar. Não há senha.</p>
 
         <fieldset>
           <legend className="sr-only">Usuário</legend>
@@ -65,7 +65,7 @@ export function Entrar() {
                     aria-hidden
                     className={cn(
                       'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border',
-                      marcado ? 'border-marca-600 bg-marca-600 text-white' : 'border-borda',
+                      marcado ? 'border-marca-600 bg-marca-600 text-sobre-cor' : 'border-borda',
                     )}
                   >
                     {marcado && <Check className="size-3" />}
@@ -73,7 +73,7 @@ export function Entrar() {
                   <span className="flex min-w-0 flex-col">
                     <span className="font-medium">{u.nome}</span>
                     {descreverAcesso(u).map((linha) => (
-                      <span key={linha} className="text-xs text-texto-suave">
+                      <span key={linha} className="text-legenda text-texto-suave">
                         {linha}
                       </span>
                     ))}

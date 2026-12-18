@@ -5,7 +5,8 @@ import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { CampoCalculado, CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -75,8 +76,8 @@ export function NovoTalhao() {
     [empresa.id, fazenda?.produtorId],
   )
   if (carregando) return null
-  if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
-  if (!pode('criar', 'talhao', { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para cadastrar talhões aqui" />
+  if (!fazenda || !produtor) return <EstadoVazio titulo="Fazenda não encontrada" />
+  if (!pode('criar', 'talhao', { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId })) return <EstadoVazio titulo="Sem permissão para cadastrar talhões aqui" />
   return (
     <FormTalhao
       titulo="Novo talhão"
@@ -94,9 +95,9 @@ export function EditarTalhao() {
   const pode = usePode()
   const { dados: ctx, carregando } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
   if (carregando) return null
-  if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
+  if (!ctx) return <EstadoVazio titulo="Talhão não encontrado" />
   const { talhao, fazenda, produtor } = ctx
-  if (!pode('editar', 'talhao', { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este talhão" />
+  if (!pode('editar', 'talhao', { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId })) return <EstadoVazio titulo="Sem permissão para editar este talhão" />
   return <FormTalhao key={talhao.id} titulo="Editar talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} voltar={`/talhoes/${talhao.id}`} inicial={paraForm(talhao)} base={talhao} />
 }
 
@@ -197,7 +198,8 @@ function FormTalhao({
         </CardContent>
       </Card>
       <BarraAcoes aviso={Object.keys(erros).length ? <span className="text-classe-muito-baixo">Corrija os campos marcados.</span> : undefined}>
-        <Button tamanho="lg" onClick={salvar}>
+        {/* Edição: o Salvar só acende quando algo mudou. Talhão novo nasce aceso. */}
+        <Button tamanho="lg" onClick={salvar} data-salvar disabled={titulo !== 'Novo talhão' && !mudou(f, inicial)}>
           Salvar talhão
         </Button>
       </BarraAcoes>
@@ -206,5 +208,5 @@ function FormTalhao({
 }
 
 function Erro({ msg }: { msg?: string }) {
-  return msg ? <span className="text-xs text-classe-muito-baixo">{msg}</span> : null
+  return msg ? <span className="text-legenda text-classe-muito-baixo">{msg}</span> : null
 }
