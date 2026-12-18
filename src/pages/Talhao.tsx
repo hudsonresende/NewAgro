@@ -1,29 +1,34 @@
-import { FlaskConical, Pencil, Plus, Sprout } from 'lucide-react'
+import { useState } from 'react'
+import { FlaskConical, Pencil, Plus, Sprout, Trash2 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { Permitido, useSessao } from '@/auth/sessao'
+import { Permitido, usePode, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { SaturacaoCTC } from '@/components/SaturacaoCTC'
 import { Badge } from '@/components/ui/badge'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { calcularDerivados } from '@/engine/derivados'
+import { motivoParaNaoExcluirAnalise } from '@/domain/exclusao'
 import type { CamadaSolo } from '@/domain/types'
 import { formatarNumero } from '@/lib/utils'
 
 export function Talhao() {
   const { talhaoId = '' } = useParams()
   const { empresa } = useSessao()
+  const pode = usePode()
+  const [versao, setVersao] = useState(0)
   const { dados: ctx } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
-  const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id, talhaoId), [empresa.id, talhaoId])
-  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id, talhaoId), [empresa.id, talhaoId])
+  const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id, talhaoId), [empresa.id, talhaoId, versao])
+  const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id, talhaoId), [empresa.id, talhaoId, versao])
 
   if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
   const { talhao, produtor } = ctx
   const plantas = talhao.espacamentoEntreLinhasM && talhao.espacamentoEntrePlantasM ? Math.round((talhao.areaHa * 10000) / (talhao.espacamentoEntreLinhasM * talhao.espacamentoEntrePlantasM)) : null
   const alvo = { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'talhao', alvo)) return <EmptyState titulo="Sem permissão para ver este talhão" />
 
   return (
     <>
@@ -87,11 +92,36 @@ export function Talhao() {
                   </Link>
                   {recomendacoes
                     .filter((r) => r.analiseId === a.id)
-                    .map((r) => (
-                      <Link key={r.id} to={`/r/${r.id}`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
-                        Relatório de {new Date(r.criadoEm).toLocaleDateString('pt-BR')} {r.enviadoEm ? <Badge variant="bom">enviado</Badge> : <Badge variant="alerta">não enviado</Badge>}
-                      </Link>
-                    ))}
+                    .map((r) => {
+                      const data = new Date(r.criadoEm).toLocaleDateString('pt-BR')
+                      return (
+                        <span key={r.id} className="inline-flex items-center gap-1">
+                          <Link to={`/r/${r.id}`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
+                            Relatório de {data} {r.enviadoEm ? <Badge variant="bom">enviado</Badge> : <Badge variant="alerta">não enviado</Badge>}
+                          </Link>
+                          {!r.enviadoEm && pode('excluir', 'recomendacao', alvo) && (
+                            <ConfirmarExclusao
+                              rotulo={`Excluir relatório de ${data}`}
+                              aoConfirmar={async () => {
+                                await repositorio.excluirRecomendacao(empresa.id, r.id)
+                                setVersao((v) => v + 1)
+                              }}
+                            />
+                          )}
+                        </span>
+                      )
+                    })}
+                  {pode('excluir', 'analise', alvo) && !motivoParaNaoExcluirAnalise(recomendacoes.filter((r) => r.analiseId === a.id)) && (
+                    <ConfirmarExclusao
+                      rotulo={`Excluir análise da safra ${a.safra}`}
+                      texto="Excluir análise"
+                      aviso="Os relatórios não enviados desta análise saem junto."
+                      aoConfirmar={async () => {
+                        await repositorio.excluirAnalise(empresa.id, a.id)
+                        setVersao((v) => v + 1)
+                      }}
+                    />
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -99,6 +129,28 @@ export function Talhao() {
         })}
       </div>
     </>
+  )
+}
+
+/** Excluir em dois toques, sem caixa de diálogo do navegador: o primeiro mostra o "Confirmar". */
+function ConfirmarExclusao({ rotulo, texto, aviso, aoConfirmar }: { rotulo: string; texto?: string; aviso?: string; aoConfirmar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false)
+  if (!confirmando)
+    return (
+      <Button variant="fantasma" tamanho="sm" aria-label={rotulo} onClick={() => setConfirmando(true)}>
+        <Trash2 /> {texto}
+      </Button>
+    )
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-sm">
+      {aviso && <span className="text-texto-suave">{aviso}</span>}
+      <Button variant="perigo" tamanho="sm" onClick={aoConfirmar}>
+        Confirmar exclusão
+      </Button>
+      <Button variant="secundario" tamanho="sm" onClick={() => setConfirmando(false)}>
+        Cancelar
+      </Button>
+    </span>
   )
 }
 

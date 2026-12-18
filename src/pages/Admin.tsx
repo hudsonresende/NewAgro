@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router'
-import { useSessao } from '@/auth/sessao'
+import { usePode, useSessao } from '@/auth/sessao'
 import { PAPEIS_PADRAO, ACOES, RECURSOS } from '@/auth/permissions'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { empresas } from '@/data/mock'
 
 /** Área administrativa da plataforma (Hudson e Salmo). */
@@ -47,6 +47,8 @@ export function Admin() {
 /** Papéis e permissões da empresa (só leitura no protótipo). */
 export function Empresa() {
   const { empresa } = useSessao()
+  const pode = usePode()
+  if (!pode('ver', 'empresa')) return <EmptyState titulo="Sem permissão para ver a empresa" />
   return (
     <>
       <PageHeader titulo={empresa.nome} descricao="Papéis e permissões" />

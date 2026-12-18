@@ -246,6 +246,7 @@ export function RecomendacaoPropriedade() {
   if (carregando) return null
   if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'recomendacao', alvo)) return <EmptyState titulo="Sem permissão para ver esta recomendação" />
   const semAmostra = talhoes.filter((t) => !amostras.some((a) => a.talhao.id === t.id))
   const titulo = `Recomendação da fazenda · ${fazenda.nome}`
   if (!metodo || amostras.length === 0)

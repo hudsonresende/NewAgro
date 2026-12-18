@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { useSessao } from '@/auth/sessao'
+import { usePode, useSessao } from '@/auth/sessao'
 import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, Input } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
+import { useConsulta } from '@/data/useConsulta'
 import { MODELOS_LAUDO, modeloLaudo, naUnidadeDoLaudo, paraInterno, type Digitado, type ModeloLaudo } from '@/domain/laudo'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import type { CamadaSolo } from '@/domain/types'
@@ -21,7 +22,9 @@ import { formatarNumero } from '@/lib/utils'
 export function NovaAnalise() {
   const { talhaoId = '' } = useParams()
   const { empresa, usuario } = useSessao()
+  const pode = usePode()
   const navegar = useNavigate()
+  const { dados: ctx, carregando } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
   const [safra, setSafra] = useState(SAFRA_ATUAL)
   // O modelo de laudo é escolhido uma vez e lembrado neste aparelho.
   const [modeloId, setModeloId] = useState(() => modeloLaudo(modeloSalvo()).id)
@@ -55,6 +58,11 @@ export function NovaAnalise() {
     })
     navegar(`/talhoes/${talhaoId}/recomendacao?analise=${id}`)
   }
+
+  if (carregando) return null
+  if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
+  if (!pode('criar', 'analise', { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }))
+    return <EmptyState titulo="Sem permissão para lançar análises neste talhão" />
 
   return (
     <>

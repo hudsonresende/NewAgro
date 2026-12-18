@@ -41,6 +41,7 @@ export function Recomendacao() {
 
   if (!ctx || !analise || !resultado || !metodo) return <EmptyState titulo="Carregando…" />
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
+  if (!pode('ver', 'recomendacao', alvo)) return <EmptyState titulo="Sem permissão para ver esta recomendação" />
 
   async function gerarRelatorio() {
     const id = crypto.randomUUID()

@@ -17,7 +17,6 @@ export const RECURSOS = [
   'recomendacao',
   'metodo',
   'produto',
-  'relatorio',
   /** Plano da safra (operações, execução e custos). */
   'plano',
   /** Estoque de insumos do produtor. */
@@ -63,10 +62,12 @@ export const PAPEIS_PADRAO: Papel[] = [
   {
     id: 'tecnico',
     nome: 'Técnico',
-    descricao: 'Cadastra, lança análises e gera, ajusta e envia recomendações da própria carteira.',
+    descricao: 'Cadastra, lança análises e gera, ajusta e envia recomendações da própria carteira; exclui o que ainda não foi enviado.',
     permissoes: [
       ...todas(DADOS_DE_CAMPO, ['ver', 'criar', 'editar'], 'carteira'),
-      ...todas(['recomendacao', 'relatorio'], ['ver', 'criar', 'editar', 'enviar'], 'carteira'),
+      // Excluir análise e recomendação vale só para o que ainda não foi enviado ao produtor (regra em domain/exclusao.ts).
+      ...todas(['analise'], ['excluir'], 'carteira'),
+      ...todas(['recomendacao'], ['ver', 'criar', 'editar', 'enviar', 'excluir'], 'carteira'),
       ...todas(['plano', 'estoque'], ['ver', 'criar', 'editar', 'excluir'], 'carteira'),
       ...todas(['metodo', 'produto'], ['ver'], 'empresa'),
     ],
@@ -77,7 +78,7 @@ export const PAPEIS_PADRAO: Papel[] = [
     descricao: 'Lança análises e cadastros; não envia recomendação.',
     permissoes: [
       ...todas(DADOS_DE_CAMPO, ['ver', 'criar', 'editar'], 'carteira'),
-      ...todas(['recomendacao', 'relatorio', 'metodo', 'produto', 'plano'], ['ver'], 'carteira'),
+      ...todas(['recomendacao', 'metodo', 'produto', 'plano'], ['ver'], 'carteira'),
       ...todas(['estoque'], ['ver', 'criar'], 'carteira'),
     ],
   },
