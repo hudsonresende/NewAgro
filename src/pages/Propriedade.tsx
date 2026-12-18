@@ -295,6 +295,7 @@ export function RecomendacaoPropriedade() {
     produtos,
     prodCadastro: amostras[0].talhao.produtividadeEsperadaScHa,
     teorP: (media?.analiseMedia ?? amostras[0].analise).camada0a20.P,
+    classePAuto: metodo.classificacaoP ? 'pelo laudo de cada talhão' : null,
   }
 
   async function salvar(porTalhao: { talhao: Talhao; analise: AnaliseSolo; params: ParametrosRecomendacao; resultado: Recomendacao['resultado'] }[]) {

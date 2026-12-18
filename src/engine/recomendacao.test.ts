@@ -60,6 +60,20 @@ describe('gerarRecomendacao (5ª Aproximação)', () => {
     expect(item(gerarRecomendacao(quintaAproximacaoMG, rico, talhao, params, produtos), 'K2O').dose).toBe(0)
   })
 
+  it('P sem escolha do técnico: classe pelo P-rem (P 8, P-rem 25 = baixo) e 35 sc/ha → 40 kg P₂O₅/ha', () => {
+    const auto = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, classeP: null }, produtos)
+    const p = item(auto, 'P2O5')
+    expect(p.dose).toBe(40)
+    expect(p.passos.map((x) => x.id)).toEqual(['classe-p', 'tabela-p'])
+    expect(p.observacao).toContain('pelo P-rem: baixo')
+  })
+
+  it('P escolhido pelo técnico vale mais que o automático: médio e 35 sc/ha → 25 kg P₂O₅/ha', () => {
+    const p = item(gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, classeP: 2 }, produtos), 'P2O5')
+    expect(p.dose).toBe(25)
+    expect(p.observacao).toBe('Classe de P escolhida pelo técnico: Médio (pelo P-rem seria baixo).')
+  })
+
   it('sem análise foliar, N não é inventado', () => {
     const semFoliar = gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, nFoliar: null }, produtos)
     expect(item(semFoliar, 'N').dose).toBeNull()

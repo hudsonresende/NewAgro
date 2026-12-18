@@ -23,7 +23,7 @@ function ItemPasso({ passo }: { passo: Passo }) {
         <span className="text-apoio font-medium">{passo.titulo}</span>
         <span className="flex items-center gap-2 text-apoio">
           {passo.aConferir && <AConferir />}
-          <strong>{formatarNumero(passo.resultado)}</strong>
+          <strong>{passo.resultadoTexto ?? formatarNumero(passo.resultado)}</strong>
           <span className="text-texto-suave">{passo.unidade}</span>
           <ChevronDown className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`} />
         </span>

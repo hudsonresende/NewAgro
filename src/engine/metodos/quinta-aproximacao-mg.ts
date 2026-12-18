@@ -48,13 +48,35 @@ export const quintaAproximacaoMG: ConfigMetodo = {
       observacao: 'Na fonte as classes se chamam Baixa, Média, Boa e Muito boa (aqui, Alto = Muito boa).',
     },
     // As demais ainda não têm faixas com fonte no projeto: ficam vazias até serem cadastradas.
-    { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'Faixas dependem de argila ou P-rem.' },
+    { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'As classes de P dependem de argila ou P-rem: estão na classificação de P do método (Tabela 4) e aparecem na recomendação.' },
     { variavel: 'Ca', nome: 'Cálcio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
     { variavel: 'Mg', nome: 'Magnésio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
     { variavel: 'MO', nome: 'Matéria orgânica', unidade: 'dag/kg', faixas: [], fonte: '', aConferir: true },
     { variavel: 'V', nome: 'Saturação por bases', unidade: '%', faixas: [], fonte: '', aConferir: true },
     { variavel: 'm', nome: 'Saturação por alumínio', unidade: '%', faixas: [], fonte: '', aConferir: true },
   ],
+  // Tabela 4 (p. 44) da Embrapa Café (2022), fonte Guimarães et al. (1999): limites de P disponível por argila ou P-rem.
+  // Cada lista: P abaixo do 1º = muito baixo; até o 2º baixo; até o 3º médio; até o 4º bom; acima = muito bom.
+  classificacaoP: {
+    extrator: 'mehlich1',
+    porPrem: [
+      { rotulo: '0–4 mg/L', min: 0, max: 4, limites: [2.3, 3.2, 4.5, 6.8] },
+      { rotulo: '4–10 mg/L', min: 4, max: 10, limites: [3.0, 4.5, 6.2, 9.4] },
+      { rotulo: '10–19 mg/L', min: 10, max: 19, limites: [4.5, 6.2, 8.5, 13.1] },
+      { rotulo: '19–30 mg/L', min: 19, max: 30, limites: [6.0, 8.5, 11.9, 18.0] },
+      { rotulo: '30–44 mg/L', min: 30, max: 44, limites: [8.3, 11.9, 16.4, 24.8] },
+      { rotulo: '44–60 mg/L', min: 44, max: 60, maxInclusivo: true, limites: [11.3, 16.4, 22.5, 33.8] },
+    ],
+    porArgila: [
+      { rotulo: '0–15%', min: 0, max: 15, limites: [7.5, 15.0, 22.5, 33.8] },
+      { rotulo: '15–35%', min: 15, max: 35, limites: [5.0, 9.0, 15.0, 22.5] },
+      { rotulo: '35–60%', min: 35, max: 60, limites: [3.0, 6.0, 9.0, 13.5] },
+      { rotulo: '60–100%', min: 60, max: 100, maxInclusivo: true, limites: [1.9, 4.0, 6.0, 9.0] },
+    ],
+    fonte: FONTE_P,
+    observacao:
+      'Usa o P-rem quando o laudo traz; senão, a argila (escolha do sistema, a confirmar com o Salmo). O cabeçalho da fonte diz "Teor de P-rem no solo (mg/dm³)", mas os valores são do P disponível (Mehlich-1).',
+  },
   tabelas: [
     {
       id: 'n-producao',
@@ -108,7 +130,7 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         ],
       },
       colunas: {
-        // A classe de P depende de argila ou P-rem; as faixas de classificação ainda serão cadastradas.
+        // A classe de P vem de classificacaoP (argila ou P-rem), ou da escolha do técnico.
         variavel: 'Classe de P no solo (índice: 0 muito baixo … 4 muito bom)',
         faixas: [
           { rotulo: 'Muito baixo', min: 0, max: 1 },
@@ -129,7 +151,7 @@ export const quintaAproximacaoMG: ConfigMetodo = {
       ],
       fonte: FONTE_P,
       observacao:
-        '"---" na fonte = sem dose (0). A classe de P é escolhida pelo técnico; a Tabela 4 da fonte traz os limites por argila e por P-rem, que ainda não classificam sozinhos.',
+        '"---" na fonte = sem dose (0). A classe de P sai do P-rem ou da argila (Tabela 4); o técnico pode trocar.',
     },
     {
       id: 'k2o-producao',
