@@ -43,13 +43,14 @@ test('técnico vê métodos mas não copia; não vê produtos no menu de cadastr
   await page.goto('/metodos')
   await expect(page.getByRole('button', { name: 'Copiar' })).toHaveCount(0)
   await page.goto('/produtos')
-  await expect(page.getByRole('button', { name: 'Adicionar produto' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Novo produto' })).toHaveCount(0)
 })
 
 test('admin cadastra produto de fósforo e ele converte a dose de P', async ({ page }) => {
   await entrarComo(page, 'Admin da plataforma')
   await page.goto('/produtos')
   await entrarComo(page, 'Admin da plataforma')
+  await page.getByRole('link', { name: 'Novo produto' }).click()
   await page.getByRole('button', { name: 'Adicionar produto' }).click()
   await expect(page.getByRole('alert')).toContainText('Informe o nome do produto.')
   await page.getByLabel('Nome').fill('Fosfatado de teste')
@@ -65,12 +66,18 @@ test('admin cadastra produto de fósforo e ele converte a dose de P', async ({ p
   await expect(page.getByRole('table').first().getByRole('row', { name: /Fósforo/ })).toContainText('200 kg/ha de Fosfatado de teste')
 })
 
-test('menu "Mais" no celular dá acesso às outras áreas', async ({ page, isMobile }) => {
+test('menu "Mais" no celular dá acesso às outras áreas, sem Componentes nem Empresa', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'só no celular')
+  await entrarComo(page, 'Admin da plataforma')
   await page.getByRole('link', { name: 'Mais' }).click()
   await expect(page.getByRole('link', { name: 'Produtos' })).toBeVisible()
-  await page.getByRole('link', { name: 'Componentes' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Componentes')
+  await expect(page.getByRole('link', { name: 'Plataforma' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Componentes' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Empresa' })).toHaveCount(0)
+  // Produtos fica dentro de "Mais": o voltar do celular leva de volta para lá
+  await page.getByRole('link', { name: 'Produtos' }).click()
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mais')
 })
 
 test('recomendação mostra a classe do K e "sem faixa" no P (5ª Aproximação)', async ({ page }) => {

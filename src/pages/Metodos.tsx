@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { EditorInterpretacao, ResumoInterpretacao } from '@/components/EditorInterpretacao'
 import { copiarMetodo, repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -26,7 +27,7 @@ export function Metodos() {
 
   return (
     <>
-      <PageHeader titulo="Métodos de recomendação" descricao="Métodos oficiais vêm da plataforma; sua empresa pode copiar e ajustar." />
+      <PageHeader titulo="Métodos de recomendação" descricao="Métodos oficiais vêm da plataforma; sua empresa pode copiar e ajustar." voltar="/" />
       <Card className="divide-y divide-borda">
         {metodos.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -69,7 +70,7 @@ export function MetodoDetalhe() {
 function VisualizarMetodo({ m }: { m: ConfigMetodo }) {
   return (
     <>
-      <PageHeader titulo={m.nome} descricao={`${m.regiao} · ${m.fonte}`} />
+      <PageHeader titulo={m.nome} descricao={`${m.regiao} · ${m.fonte}`} voltar="/metodos" />
       <Card>
         <CardContent className="flex flex-col gap-6 pt-4">
           <div className="grid gap-2 text-sm md:grid-cols-2">
@@ -114,6 +115,9 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
   const [parcelasTexto, setParcelasTexto] = useState(original.parcelamento?.percentuais.join(', ') ?? '')
   const [erros, setErros] = useState<string[]>([])
   const [salvo, setSalvo] = useState(false)
+  // O que está salvo (muda a cada "Salvar"): a diferença para a tela é o que se perderia ao sair.
+  const [gravado, setGravado] = useState(() => ({ m: structuredClone(original), parcelasTexto }))
+  const { dialogo } = useAvisoAoSair(mudou(m, gravado.m) || parcelasTexto !== gravado.parcelasTexto)
   const altera = (f: (c: ConfigMetodo) => void) => {
     const c = structuredClone(m)
     f(c)
@@ -126,12 +130,14 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
     setErros(e)
     if (e.length) return
     await repositorio.salvarMetodo(m)
+    setGravado({ m: structuredClone(m), parcelasTexto })
     setSalvo(true)
   }
 
   return (
     <>
-      <PageHeader titulo="Editar método" descricao={m.copiadoDe ? `Cópia de ${m.copiadoDe}` : undefined} />
+      {dialogo}
+      <PageHeader titulo="Editar método" descricao={m.copiadoDe ? `Cópia de ${m.copiadoDe}` : undefined} voltar="/metodos" />
       <div className="flex flex-col gap-4">
         <Card>
           <CardHeader>

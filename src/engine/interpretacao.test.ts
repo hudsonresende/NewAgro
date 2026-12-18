@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analises } from '@/data/mock'
+import { analises } from '@/data/bases/testes'
 import { adicionarFaixa, interpretarSolo, mudarCorte, removerFaixa, validarInterpretacao } from './interpretacao'
 import { quintaAproximacaoMG } from './metodos/quinta-aproximacao-mg'
 

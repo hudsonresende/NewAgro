@@ -4,7 +4,7 @@
  * Amostras: os 4 laudos da planilha 2 (Terreiro, Chegada, Campinho, Glória), 30 sc/ha.
  */
 import { describe, expect, it } from 'vitest'
-import { talhoes } from '@/data/mock'
+import { talhoes } from '@/data/bases/testes'
 import { modeloLaudo, paraInterno, type Digitado } from '@/domain/laudo'
 import type { AnaliseSolo, Produto, Talhao } from '@/domain/types'
 import { mediaDasAnalises, recomendacaoDaPropriedade } from './mediaPropriedade'

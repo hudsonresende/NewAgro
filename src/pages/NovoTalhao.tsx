@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import type { Especie, Fase, Talhao } from '@/domain/types'
@@ -76,7 +77,15 @@ export function NovoTalhao() {
   if (carregando) return null
   if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
   if (!pode('criar', 'talhao', { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para cadastrar talhões aqui" />
-  return <FormTalhao titulo="Novo talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} inicial={FORM_VAZIO} base={{ id: crypto.randomUUID(), empresaId: empresa.id, fazendaId }} />
+  return (
+    <FormTalhao
+      titulo="Novo talhão"
+      descricao={`${fazenda.nome} · ${produtor.nome}`}
+      voltar={`/produtores/${produtor.id}`}
+      inicial={FORM_VAZIO}
+      base={{ id: crypto.randomUUID(), empresaId: empresa.id, fazendaId }}
+    />
+  )
 }
 
 export function EditarTalhao() {
@@ -88,13 +97,26 @@ export function EditarTalhao() {
   if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
   const { talhao, fazenda, produtor } = ctx
   if (!pode('editar', 'talhao', { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este talhão" />
-  return <FormTalhao key={talhao.id} titulo="Editar talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} inicial={paraForm(talhao)} base={talhao} />
+  return <FormTalhao key={talhao.id} titulo="Editar talhão" descricao={`${fazenda.nome} · ${produtor.nome}`} voltar={`/talhoes/${talhao.id}`} inicial={paraForm(talhao)} base={talhao} />
 }
 
-function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; descricao: string; inicial: Form; base: Pick<Talhao, 'id' | 'empresaId' | 'fazendaId'> }) {
+function FormTalhao({
+  titulo,
+  descricao,
+  voltar,
+  inicial,
+  base,
+}: {
+  titulo: string
+  descricao: string
+  voltar: string
+  inicial: Form
+  base: Pick<Talhao, 'id' | 'empresaId' | 'fazendaId'>
+}) {
   const navegar = useNavigate()
   const [f, setF] = useState<Form>(inicial)
   const [erros, setErros] = useState<Record<string, string>>({})
+  const { dialogo, liberar } = useAvisoAoSair(mudou(f, inicial))
   const plantasHa = f.entreLinhas && f.entrePlantas ? Math.round(10000 / (f.entreLinhas * f.entrePlantas)) : null
 
   async function salvar() {
@@ -116,12 +138,14 @@ function FormTalhao({ titulo, descricao, inicial, base }: { titulo: string; desc
       irrigado: f.irrigado,
       produtividadeEsperadaScHa: f.produtividade,
     })
-    navegar(`/talhoes/${base.id}`)
+    liberar()
+    navegar(`/talhoes/${base.id}`, { replace: true })
   }
 
   return (
     <>
-      <PageHeader titulo={titulo} descricao={descricao} />
+      {dialogo}
+      <PageHeader titulo={titulo} descricao={descricao} voltar={voltar} />
       <Card>
         <CardContent className="grid gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           <CampoTexto rotulo="Nome do talhão" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />

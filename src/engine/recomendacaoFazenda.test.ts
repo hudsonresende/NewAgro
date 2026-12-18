@@ -3,7 +3,7 @@
  * cada linha com o seu laudo e a sua produção esperada. Laudos do Terreiro e da Chegada (planilha 2).
  */
 import { describe, expect, it } from 'vitest'
-import { talhoes } from '@/data/mock'
+import { talhoes } from '@/data/bases/testes'
 import { modeloLaudo, paraInterno, type Digitado } from '@/domain/laudo'
 import type { AnaliseSolo, Produto, Talhao } from '@/domain/types'
 import { metodoSalmo } from './metodos/salmo'

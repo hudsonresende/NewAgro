@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analises, produtos, talhoes } from '@/data/mock'
+import { analises, produtos, talhoes } from '@/data/bases/testes'
 import type { Recomendacao, Talhao } from '@/domain/types'
 import { quintaAproximacaoMG } from './metodos/quinta-aproximacao-mg'
 import { gerarRecomendacao, type ParametrosRecomendacao } from './recomendacao'

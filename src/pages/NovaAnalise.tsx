@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, Input } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { DialogoConfirmar, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { MODELOS_LAUDO, modeloLaudo, naUnidadeDoLaudo, paraInterno, type Digitado, type ModeloLaudo } from '@/domain/laudo'
@@ -33,12 +34,20 @@ export function NovaAnalise() {
   const [d2, setD2] = useState<Digitado>({})
   const c1 = paraInterno(modelo, d1)
   const c2 = paraInterno(modelo, d2)
+  const preenchido = temValor(d1) || temValor(d2)
+  const { dialogo, liberar } = useAvisoAoSair(preenchido)
+  // Trocar o modelo apaga o que foi digitado (as unidades mudam): pergunta antes.
+  const [trocaPendente, setTrocaPendente] = useState<string | null>(null)
 
   function trocarModelo(id: string) {
     setModeloId(id)
     setD1({})
     setD2({})
     lembrarModelo(id)
+  }
+  function pedirTroca(id: string) {
+    if (preenchido) setTrocaPendente(id)
+    else trocarModelo(id)
   }
 
   async function salvar() {
@@ -56,7 +65,8 @@ export function NovaAnalise() {
       criadoPor: usuario.id,
       criadoEm: new Date().toISOString(),
     })
-    navegar(`/talhoes/${talhaoId}/recomendacao?analise=${id}`)
+    liberar()
+    navegar(`/talhoes/${talhaoId}/recomendacao?analise=${id}`, { replace: true })
   }
 
   if (carregando) return null
@@ -66,7 +76,21 @@ export function NovaAnalise() {
 
   return (
     <>
-      <PageHeader titulo="Nova análise de solo" descricao="Os índices são calculados enquanto você digita." />
+      {dialogo}
+      {trocaPendente && (
+        <DialogoConfirmar
+          titulo="Trocar o modelo do laudo?"
+          texto="Os valores já digitados serão apagados, porque cada modelo usa outras unidades."
+          confirmar="Trocar e apagar"
+          cancelar="Manter o modelo"
+          aoConfirmar={() => {
+            trocarModelo(trocaPendente)
+            setTrocaPendente(null)
+          }}
+          aoCancelar={() => setTrocaPendente(null)}
+        />
+      )}
+      <PageHeader titulo="Nova análise de solo" descricao="Os índices são calculados enquanto você digita." voltar={`/talhoes/${talhaoId}`} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="flex w-28 flex-col gap-1 text-xs font-medium text-texto-suave">
           Safra
@@ -77,7 +101,7 @@ export function NovaAnalise() {
           rotulo="Modelo do laudo"
           valor={modelo.id}
           opcoes={MODELOS_LAUDO.map((m) => [m.id, m.nome] as [string, string])}
-          aoMudar={trocarModelo}
+          aoMudar={pedirTroca}
         />
         <p className="pb-2 text-xs text-texto-suave">{modelo.descricao}</p>
       </div>
@@ -155,3 +179,5 @@ function Indice({ rotulo, valor, casas = 2 }: { rotulo: string; valor: number | 
     </div>
   )
 }
+
+const temValor = (d: Digitado) => Object.values(d).some((v) => v !== null && v !== undefined)

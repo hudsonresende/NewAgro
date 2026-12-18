@@ -5,7 +5,11 @@ import { entrarComo, fazerLogin } from './apoio'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/entrar')
-  await page.evaluate(() => localStorage.clear())
+  // Base de testes (fictícia): tem os 6 usuários com vários papéis
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('newagro:base', 'testes')
+  })
 })
 
 test('sem login, o app abre na tela de entrar com o Salmo marcado', async ({ page }) => {
@@ -13,7 +17,7 @@ test('sem login, o app abre na tela de entrar com o Salmo marcado', async ({ pag
   await expect(page).toHaveURL(/\/entrar$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
   const opcoes = page.getByRole('radiogroup', { name: 'Usuário' }).getByRole('radio')
-  // 6 usuários do mock: Salmo, Admin da plataforma, Técnico A, Técnico B, Assistente C, Gestor D
+  // 6 usuários da base de testes: Salmo, Admin da plataforma, Técnico A, Técnico B, Assistente C, Gestor D
   await expect(opcoes).toHaveCount(6)
   await expect(page.getByRole('radio', { name: /^Salmo/ })).toBeChecked()
   await expect(page.getByText('Admin da empresa · Consultoria Exemplo').first()).toBeVisible()

@@ -56,8 +56,9 @@ export interface Repositorio {
 /**
  * No protótipo, o que o usuário cria fica no localStorage do navegador (some ao limpar o navegador
  * e não aparece em outro aparelho). No sistema real, isso vai para o backend.
+ * v3 (18/12/2026): base recomeçada do zero com o caso do Salmo; o que foi criado na v2 fica para trás.
  */
-const CHAVE = 'newagro:prototipo:v2'
+const CHAVE = `newagro:prototipo:v3:${mock.nomeBase}`
 
 interface Criados {
   produtores: Produtor[]
@@ -70,7 +71,7 @@ interface Criados {
   usuarios: Usuario[]
   operacoes: OperacaoPlano[]
   estoque: EntradaEstoque[]
-  /** Ids de análises e recomendações excluídas (inclusive fictícias). */
+  /** Ids excluídos: análises e recomendações (inclusive da base inicial) e operações da base inicial. */
   excluidos: Id[]
 }
 const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [], operacoes: [], estoque: [], excluidos: [] })
@@ -91,13 +92,20 @@ function persistir() {
   }
 }
 
-/** Junta fictícios e criados; um item editado (mesmo id) substitui o fictício. */
+/** Junta a base inicial e o que foi criado; um item editado (mesmo id) substitui o da base; excluídos somem. */
 function juntar<T extends { id: string }>(base: T[], extra: T[]): T[] {
   const editados = new Map(extra.map((x) => [x.id, x]))
-  return [...base.map((x) => editados.get(x.id) ?? x), ...extra.filter((x) => !base.some((b) => b.id === x.id))]
+  const excluidos = new Set(criados.excluidos)
+  return [...base.filter((x) => !excluidos.has(x.id)).map((x) => editados.get(x.id) ?? x), ...extra.filter((x) => !base.some((b) => b.id === x.id))]
 }
 
-/** Fictícios + criados pelo usuário. */
+/** Apaga tudo o que foi criado ou alterado neste navegador e volta para a base inicial. */
+export function recomecarDoZero() {
+  Object.assign(criados, vazio())
+  persistir()
+}
+
+/** Base inicial + criados pelo usuário. */
 const todos = {
   produtores: () => juntar(mock.produtores, criados.produtores),
   fazendas: () => juntar(mock.fazendas, criados.fazendas),
@@ -107,6 +115,8 @@ const todos = {
   metodos: () => [...METODOS_OFICIAIS, ...criados.metodos],
   recomendacoes: () => criados.recomendacoes.filter((r) => !criados.excluidos.includes(r.id)),
   usuarios: () => juntar(mock.usuarios, criados.usuarios),
+  operacoes: () => juntar(mock.operacoes, criados.operacoes),
+  estoque: () => juntar(mock.estoque, criados.estoque),
 }
 
 /** Usuários atuais (fictícios + convidados/alterados). Síncrono porque a sessão simulada precisa na hora. */
@@ -219,7 +229,7 @@ export const repositorioMemoria: Repositorio = {
     return gravar('usuarios', u)
   },
   async listarOperacoes(empresaId, produtorId, safra) {
-    return daEmpresa(criados.operacoes, empresaId)
+    return daEmpresa(todos.operacoes(), empresaId)
       .filter((o) => o.produtorId === produtorId && (!safra || o.safra === safra))
       .sort((a, b) => a.dataSugerida.localeCompare(b.dataSugerida) || a.criadoEm.localeCompare(b.criadoEm))
   },
@@ -227,7 +237,9 @@ export const repositorioMemoria: Repositorio = {
     return gravar('operacoes', o)
   },
   async excluirOperacao(empresaId, id) {
-    criados.operacoes = criados.operacoes.filter((o) => !(o.id === id && o.empresaId === empresaId))
+    if (!todos.operacoes().some((o) => o.id === id && o.empresaId === empresaId)) return
+    criados.operacoes = criados.operacoes.filter((o) => o.id !== id)
+    if (mock.operacoes.some((o) => o.id === id)) criados.excluidos.push(id)
     persistir()
   },
   async excluirAnalise(empresaId, id) {
@@ -248,7 +260,7 @@ export const repositorioMemoria: Repositorio = {
     persistir()
   },
   async listarEntradasEstoque(empresaId, produtorId) {
-    return daEmpresa(criados.estoque, empresaId).filter((e) => e.produtorId === produtorId)
+    return daEmpresa(todos.estoque(), empresaId).filter((e) => e.produtorId === produtorId)
   },
   async salvarEntradaEstoque(e) {
     return gravar('estoque', e)

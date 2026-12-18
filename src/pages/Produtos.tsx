@@ -1,11 +1,14 @@
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus, Save } from 'lucide-react'
 import { useState } from 'react'
-import { Permitido, useSessao } from '@/auth/sessao'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Permitido, usePode, useSessao } from '@/auth/sessao'
+import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/page-header'
+import { CampoNumerico, CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
+import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import type { Produto } from '@/domain/types'
@@ -43,73 +46,210 @@ export function validarProduto(p: FormProduto): string[] {
   return e
 }
 
+/** No celular, Produtos fica dentro de "Mais"; no PC, no menu lateral. */
+const VOLTAR_MAIS = { celular: '/mais', pc: '/' }
+
+const unidadeDe = (p: Pick<Produto, 'unidade'>) => p.unidade ?? 'kg'
+
+/** Uma linha de resumo do produto: garantias ou classe, ingrediente ativo, formulação, dose e preço. */
+export function resumoProduto(p: Produto): string {
+  const partes = [
+    ...Object.entries(p.garantias).map(([k, v]) => `${v}% ${NOMES[k] ?? k}`),
+    p.prnt ? `PRNT ${p.prnt}%` : '',
+    p.ingredienteAtivo ?? '',
+    p.formulacao ?? '',
+    p.dosePadraoHa !== undefined ? `${p.dosePadraoHa.toLocaleString('pt-BR')} ${unidadeDe(p)}/ha` : '',
+    p.precoUnitario !== undefined ? `${reais(p.precoUnitario)}/${unidadeDe(p)}` : '',
+  ]
+  return partes.filter(Boolean).join(' · ')
+}
+
+/** Grupo da lista: a classe do insumo, ou o tipo (adubo, corretivo, gesso). */
+export function grupoDoProduto(p: Produto): string {
+  if (p.tipo === 'insumo') return p.classe ?? 'Outro'
+  return { adubo: 'Adubos', corretivo: 'Corretivos', gesso: 'Gesso' }[p.tipo]
+}
+
+/** Filtra pelo texto (nome, classe ou ingrediente ativo) e pelo grupo; agrupa em ordem alfabética. */
+export function filtrarProdutos(produtos: Produto[], busca: string, grupo: string): [string, Produto[]][] {
+  const termo = busca.trim().toLocaleLowerCase('pt-BR')
+  const grupos = new Map<string, Produto[]>()
+  for (const p of produtos) {
+    const g = grupoDoProduto(p)
+    if (grupo && g !== grupo) continue
+    if (termo && !`${p.nome} ${p.classe ?? ''} ${p.ingredienteAtivo ?? ''}`.toLocaleLowerCase('pt-BR').includes(termo)) continue
+    grupos.set(g, [...(grupos.get(g) ?? []), p])
+  }
+  return [...grupos.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))
+    .map(([g, lista]) => [g, lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))])
+}
+
 export function Produtos() {
   const { empresa } = useSessao()
-  const [versao, setVersao] = useState(0)
-  const { dados: produtos = [] } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id, versao])
-  const [f, setF] = useState<FormProduto>(VAZIO)
+  const { dados: produtos = [], carregando } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id])
+  const [busca, setBusca] = useState('')
+  const [grupo, setGrupo] = useState('')
+  const grupos = [...new Set(produtos.map(grupoDoProduto))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const visiveis = filtrarProdutos(produtos, busca, grupo)
+  const total = visiveis.reduce((s, [, l]) => s + l.length, 0)
+
+  return (
+    <>
+      <PageHeader
+        titulo="Produtos"
+        descricao={`${produtos.length} produtos: adubos, corretivos e insumos do plano da safra. Toque num produto para ver ou editar.`}
+        voltar={VOLTAR_MAIS}
+        acoes={
+          <Permitido acao="criar" recurso="produto">
+            <Link to="/produtos/novo" className={buttonVariants()}>
+              <Plus /> Novo produto
+            </Link>
+          </Permitido>
+        }
+      />
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <Input className="sm:flex-1" placeholder="Buscar por nome, classe ou ingrediente ativo" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar produtos" />
+        <CampoSelecao
+          className="sm:w-56"
+          rotulo={<span className="sr-only">Grupo</span>}
+          valor={grupo}
+          opcoes={[['', 'Todas as classes'], ...grupos.map((g) => [g, g] as [string, string])]}
+          aoMudar={setGrupo}
+        />
+      </div>
+      {!carregando && total === 0 && <EmptyState titulo="Nenhum produto encontrado" descricao="Confira a busca ou cadastre um novo produto." />}
+      <div className="flex flex-col gap-4">
+        {visiveis.map(([g, lista]) => (
+          <section key={g} aria-label={g}>
+            <h2 className="mb-1 text-sm font-semibold text-texto-suave">
+              {g} <span className="font-normal">({lista.length})</span>
+            </h2>
+            <Card className="divide-y divide-borda">
+              {lista.map((p) => (
+                <Link key={p.id} to={`/produtos/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
+                  <div className="min-w-0">
+                    <p className="font-medium">{p.nome}</p>
+                    <p className="text-sm text-texto-suave">{resumoProduto(p)}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {exigeReceituario(p) && <Badge variant="alerta">receituário</Badge>}
+                    {p.empresaId === null ? <Badge>plataforma</Badge> : <Badge variant="terra">da empresa</Badge>}
+                    <ChevronRight className="size-4 text-texto-suave" />
+                  </div>
+                </Link>
+              ))}
+            </Card>
+          </section>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** Produto → formulário (números ausentes viram campo vazio). */
+function paraForm(p: Produto): FormProduto {
+  const f: FormProduto = {
+    nome: p.nome,
+    tipo: p.tipo,
+    prnt: p.prnt ?? null,
+    classe: p.classe,
+    ingredienteAtivo: p.ingredienteAtivo ?? '',
+    unidade: p.unidade,
+    formulacao: p.formulacao,
+    dosePadraoHa: p.dosePadraoHa ?? null,
+    precoUnitario: p.precoUnitario ?? null,
+  }
+  for (const k of GARANTIAS) f[k] = p.garantias[k] ?? null
+  return f
+}
+
+/** Formulário → produto, mantendo id e empresa. */
+export function deForm(f: FormProduto, base: Pick<Produto, 'id' | 'empresaId'>): Produto {
+  const garantias: Produto['garantias'] = {}
+  if (f.tipo !== 'insumo')
+    for (const k of GARANTIAS) {
+      const v = f[k] ?? null
+      if (v !== null) garantias[k] = v
+    }
+  return {
+    id: base.id,
+    empresaId: base.empresaId,
+    nome: f.nome.trim(),
+    tipo: f.tipo,
+    garantias,
+    prnt: f.tipo === 'corretivo' ? (f.prnt ?? undefined) : undefined,
+    classe: f.tipo === 'insumo' ? f.classe : undefined,
+    ingredienteAtivo: f.tipo === 'insumo' ? f.ingredienteAtivo?.trim() || undefined : undefined,
+    unidade: f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg'),
+    formulacao: f.tipo === 'insumo' ? f.formulacao || undefined : undefined,
+    dosePadraoHa: f.dosePadraoHa ?? undefined,
+    precoUnitario: f.precoUnitario ?? undefined,
+  }
+}
+
+export function NovoProduto() {
+  const { empresa } = useSessao()
+  const pode = usePode()
+  if (!pode('criar', 'produto')) return <EmptyState titulo="Sem permissão para cadastrar produtos" />
+  return <FormularioProduto titulo="Novo produto" inicial={VAZIO} base={{ id: crypto.randomUUID(), empresaId: empresa.id }} editavel novo />
+}
+
+export function ProdutoDetalhe() {
+  const { produtoId = '' } = useParams()
+  const { empresa, usuario } = useSessao()
+  const pode = usePode()
+  const { dados: produtos = [], carregando } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id])
+  if (carregando) return null
+  const produto = produtos.find((p) => p.id === produtoId)
+  if (!produto) return <EmptyState titulo="Produto não encontrado" />
+  // Produto da plataforma: só o admin da plataforma altera (vale para todas as empresas).
+  const editavel = produto.empresaId === null ? usuario.adminPlataforma : pode('editar', 'produto', { empresaId: produto.empresaId })
+  return <FormularioProduto key={produto.id} titulo={produto.nome} inicial={paraForm(produto)} base={produto} editavel={editavel} />
+}
+
+function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { titulo: string; inicial: FormProduto; base: Pick<Produto, 'id' | 'empresaId'>; editavel: boolean; novo?: boolean }) {
+  const navegar = useNavigate()
+  const [f, setF] = useState<FormProduto>(inicial)
+  const [gravado, setGravado] = useState(inicial)
   const [erros, setErros] = useState<string[]>([])
+  const [salvo, setSalvo] = useState(false)
+  const { dialogo, liberar } = useAvisoAoSair(editavel && mudou(f, gravado))
+  const un = f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg')
+  const muda = (novo: Partial<FormProduto>) => {
+    setF({ ...f, ...novo })
+    setSalvo(false)
+  }
 
   async function salvar() {
     const e = validarProduto(f)
     setErros(e)
     if (e.length) return
-    const garantias: Produto['garantias'] = {}
-    for (const k of GARANTIAS) {
-      const v = f[k] ?? null
-      if (v !== null) garantias[k] = v
+    await repositorio.salvarProduto(deForm(f, base))
+    if (novo) {
+      liberar()
+      return navegar('/produtos', { replace: true })
     }
-    await repositorio.salvarProduto({
-      id: crypto.randomUUID(),
-      empresaId: empresa.id,
-      nome: f.nome.trim(),
-      tipo: f.tipo,
-      garantias,
-      prnt: f.prnt ?? undefined,
-      classe: f.tipo === 'insumo' ? f.classe : undefined,
-      ingredienteAtivo: f.ingredienteAtivo?.trim() || undefined,
-      unidade: f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg'),
-      formulacao: f.formulacao || undefined,
-      dosePadraoHa: f.dosePadraoHa ?? undefined,
-      precoUnitario: f.precoUnitario ?? undefined,
-    })
-    setF(VAZIO)
-    setVersao(versao + 1)
+    setGravado(f)
+    setSalvo(true)
   }
 
   return (
     <>
-      <PageHeader titulo="Produtos" descricao="Adubos, corretivos e insumos do plano da safra. Confira garantias, dose e preço no rótulo e na nota." />
-      <Card className="mb-4 divide-y divide-borda">
-        {produtos.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <div>
-              <p className="font-medium">{p.nome}</p>
-              <p className="text-sm text-texto-suave">
-                {Object.entries(p.garantias)
-                  .map(([k, v]) => `${v}% ${NOMES[k] ?? k}`)
-                  .join(' · ')}
-                {p.prnt ? ` · PRNT ${p.prnt}%` : ''}
-                {p.classe && `${p.classe}${p.ingredienteAtivo ? ` · ${p.ingredienteAtivo}` : ''}${p.formulacao ? ` · ${p.formulacao}` : ''}`}
-                {p.dosePadraoHa !== undefined && ` · ${p.dosePadraoHa.toLocaleString('pt-BR')} ${p.unidade ?? 'kg'}/ha`}
-                {p.precoUnitario !== undefined && ` · ${reais(p.precoUnitario)}/${p.unidade ?? 'kg'}`}
-              </p>
-            </div>
-            <div className="flex gap-1">
-              {exigeReceituario(p) && <Badge variant="alerta">receituário</Badge>}
-              {p.empresaId === null ? <Badge>plataforma</Badge> : <Badge variant="terra">da empresa</Badge>}
-            </div>
-          </div>
-        ))}
-      </Card>
-
-      <Permitido acao="criar" recurso="produto">
-        <Card>
-          <CardHeader>
-            <CardTitle>Novo produto</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-6">
-            <CampoTexto className="col-span-2" rotulo="Nome" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} />
+      {dialogo}
+      <PageHeader
+        titulo={titulo}
+        descricao={novo ? 'Confira garantias, dose e preço no rótulo e na nota.' : base.empresaId === null ? 'Produto da plataforma (vale para todas as empresas)' : 'Produto da empresa'}
+        voltar="/produtos"
+      />
+      {!editavel && <p className="mb-3 text-sm text-texto-suave">Só leitura: seu papel não altera este produto.</p>}
+      <Card>
+        <CardHeader>
+          <CardTitle>{novo ? 'Dados do produto' : 'Cadastro'}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <fieldset disabled={!editavel} className="grid grid-cols-2 gap-3 md:grid-cols-6">
+            <CampoTexto className="col-span-2" rotulo="Nome" valor={f.nome} aoMudar={(v) => muda({ nome: v })} />
             <CampoSelecao
               rotulo="Tipo"
               valor={f.tipo}
@@ -119,44 +259,54 @@ export function Produtos() {
                 ['gesso', 'Gesso'],
                 ['insumo', 'Insumo (defensivo, foliar, adjuvante…)'],
               ]}
-              aoMudar={(v) => setF({ ...f, tipo: v as Produto['tipo'] })}
+              aoMudar={(v) => muda({ tipo: v as Produto['tipo'] })}
             />
             {f.tipo === 'insumo' ? (
               <>
-                <CampoSelecao rotulo="Classe" valor={f.classe ?? ''} opcoes={[['', 'Escolher…'], ...CLASSES_INSUMO.map((c) => [c, c] as [string, string])]} aoMudar={(v) => setF({ ...f, classe: v || undefined })} />
-                <CampoTexto className="col-span-2" rotulo="Ingrediente ativo" valor={f.ingredienteAtivo ?? ''} aoMudar={(v) => setF({ ...f, ingredienteAtivo: v })} />
-                <CampoSelecao rotulo="Formulação" valor={f.formulacao ?? ''} opcoes={[['', 'Sem / não sei'], ...SIGLAS.map((s) => [s, s] as [string, string])]} aoMudar={(v) => setF({ ...f, formulacao: v || undefined })} />
+                <CampoSelecao rotulo="Classe" valor={f.classe ?? ''} opcoes={[['', 'Escolher…'], ...CLASSES_INSUMO.map((c) => [c, c] as [string, string])]} aoMudar={(v) => muda({ classe: v || undefined })} />
+                <CampoTexto className="col-span-2" rotulo="Ingrediente ativo" valor={f.ingredienteAtivo ?? ''} aoMudar={(v) => muda({ ingredienteAtivo: v })} />
+                <CampoSelecao rotulo="Formulação" valor={f.formulacao ?? ''} opcoes={[['', 'Sem / não sei'], ...SIGLAS.map((s) => [s, s] as [string, string])]} aoMudar={(v) => muda({ formulacao: v || undefined })} />
               </>
             ) : (
-              GARANTIAS.map((k) => <CampoNumerico key={k} rotulo={NOMES[k]} unidade="%" valor={f[k] ?? null} aoMudar={(v) => setF({ ...f, [k]: v })} />)
+              GARANTIAS.map((k) => <CampoNumerico key={k} rotulo={NOMES[k]} unidade="%" valor={f[k] ?? null} aoMudar={(v) => muda({ [k]: v })} />)
             )}
             <CampoSelecao
               rotulo="Unidade"
-              valor={f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg')}
+              valor={un}
               opcoes={[
                 ['kg', 'kg'],
                 ['L', 'L'],
               ]}
-              aoMudar={(v) => setF({ ...f, unidade: v as 'kg' | 'L' })}
+              aoMudar={(v) => muda({ unidade: v as 'kg' | 'L' })}
             />
-            <CampoNumerico rotulo="Dose usual" unidade={`${f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg')}/ha`} valor={f.dosePadraoHa ?? null} aoMudar={(v) => setF({ ...f, dosePadraoHa: v })} />
-            <CampoNumerico rotulo="Preço médio" unidade={`R$/${f.unidade ?? (f.tipo === 'insumo' ? 'L' : 'kg')}`} valor={f.precoUnitario ?? null} aoMudar={(v) => setF({ ...f, precoUnitario: v })} />
-            {f.tipo === 'corretivo' && <CampoNumerico rotulo="PRNT" unidade="%" valor={f.prnt} aoMudar={(v) => setF({ ...f, prnt: v })} />}
-            <div className="col-span-2 flex items-end md:col-span-6">
-              <Button onClick={salvar}>
+            <CampoNumerico rotulo="Dose usual" unidade={`${un}/ha`} valor={f.dosePadraoHa ?? null} aoMudar={(v) => muda({ dosePadraoHa: v })} />
+            <CampoNumerico rotulo="Preço médio" unidade={`R$/${un}`} valor={f.precoUnitario ?? null} aoMudar={(v) => muda({ precoUnitario: v })} />
+            {f.tipo === 'corretivo' && <CampoNumerico rotulo="PRNT" unidade="%" valor={f.prnt} aoMudar={(v) => muda({ prnt: v })} />}
+          </fieldset>
+          {erros.length > 0 && (
+            <ul role="alert" className="mt-3 list-disc pl-4 text-sm text-classe-muito-baixo">
+              {erros.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+      {editavel && (
+        <BarraAcoes aviso={salvo ? <span className="text-marca-700">Produto salvo.</span> : undefined}>
+          <Button tamanho="lg" onClick={salvar}>
+            {novo ? (
+              <>
                 <Plus /> Adicionar produto
-              </Button>
-            </div>
-            {erros.length > 0 && (
-              <ul role="alert" className="col-span-2 list-disc pl-4 text-sm text-classe-muito-baixo md:col-span-6">
-                {erros.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
+              </>
+            ) : (
+              <>
+                <Save /> Salvar alterações
+              </>
             )}
-          </CardContent>
-        </Card>
-      </Permitido>
+          </Button>
+        </BarraAcoes>
+      )}
     </>
   )
 }

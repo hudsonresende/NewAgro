@@ -34,6 +34,7 @@ export function Talhao() {
     <>
       <PageHeader
         titulo={talhao.nome}
+        voltar={`/produtores/${produtor.id}`}
         descricao={
           <Link to={`/produtores/${produtor.id}`} className="underline">
             {produtor.nome}

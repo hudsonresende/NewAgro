@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { SAFRA_ATUAL } from '@/domain/safra'
@@ -30,6 +31,7 @@ export function Produtores() {
       <PageHeader
         titulo="Produtores"
         descricao="Sua carteira de produtores"
+        voltar="/"
         acoes={
           <Permitido acao="criar" recurso="produtor">
             <Link to="/produtores/novo" className={buttonVariants()}>
@@ -46,9 +48,11 @@ export function Produtores() {
             <Link key={p.id} to={`/produtores/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
               <div>
                 <p className="font-medium">{p.nome}</p>
-                <p className="flex items-center gap-1 text-sm text-texto-suave">
-                  <MapPin className="size-3" /> {p.municipio}/{p.uf}
-                </p>
+                {localDoProdutor(p) && (
+                  <p className="flex items-center gap-1 text-sm text-texto-suave">
+                    <MapPin className="size-3" /> {localDoProdutor(p)}
+                  </p>
+                )}
               </div>
               <ChevronRight className="size-4 text-texto-suave" />
             </Link>
@@ -57,6 +61,11 @@ export function Produtores() {
       )}
     </>
   )
+}
+
+/** "Município/UF", sem barra sobrando quando falta um dos dois (a base do Salmo ainda não tem o município). */
+export function localDoProdutor(p: Pick<Produtor, 'municipio' | 'uf'>): string {
+  return [p.municipio.trim(), p.uf.trim()].filter(Boolean).join('/')
 }
 
 export function validarProdutor(f: { nome: string; municipio: string; uf: string }): Record<string, string> {
@@ -89,8 +98,11 @@ function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }
   const { empresa, usuario, usuarios } = useSessao()
   const pode = usePode()
   const navegar = useNavigate()
-  const [f, setF] = useState({ nome: inicial.nome, telefone: inicial.telefone ?? '', municipio: inicial.municipio, uf: inicial.uf, tecnicoId: inicial.tecnicoId })
+  const [original] = useState({ nome: inicial.nome, telefone: inicial.telefone ?? '', municipio: inicial.municipio, uf: inicial.uf, tecnicoId: inicial.tecnicoId })
+  const [f, setF] = useState(original)
   const [erros, setErros] = useState<Record<string, string>>({})
+  const { dialogo, liberar } = useAvisoAoSair(mudou(f, original))
+  const novo = titulo === 'Novo produtor'
   // Quem tem escopo de empresa escolhe o técnico responsável; o técnico cadastra na própria carteira.
   const escolheTecnico = pode('criar', 'produtor', { empresaId: empresa.id, tecnicoId: '__outro__' })
   const tecnicos = usuarios.filter((u) => u.vinculos.some((v) => v.empresaId === empresa.id && v.papelId === 'tecnico'))
@@ -108,12 +120,14 @@ function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }
       uf: f.uf.trim().toUpperCase(),
       tecnicoId: escolheTecnico ? f.tecnicoId : inicial.tecnicoId,
     })
-    navegar(`/produtores/${inicial.id}`)
+    liberar()
+    navegar(`/produtores/${inicial.id}`, { replace: true })
   }
 
   return (
     <>
-      <PageHeader titulo={titulo} />
+      {dialogo}
+      <PageHeader titulo={titulo} voltar={novo ? '/produtores' : `/produtores/${inicial.id}`} />
       <Card>
         <CardContent className="grid gap-3 pt-4 md:grid-cols-2">
           <CampoTexto rotulo="Nome" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />
@@ -150,6 +164,7 @@ export function ProdutorDetalhe() {
   const { dados: talhoes = [] } = useConsulta(() => repositorio.listarTalhoes(empresa.id), [empresa.id, versao])
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id), [empresa.id])
   const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id), [empresa.id])
+  const { dialogo } = useAvisoAoSair(novaFazenda.trim() !== '')
 
   if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
@@ -165,9 +180,11 @@ export function ProdutorDetalhe() {
 
   return (
     <>
+      {dialogo}
       <PageHeader
         titulo={produtor.nome}
-        descricao={`${produtor.municipio}/${produtor.uf}${produtor.telefone ? ` · ${produtor.telefone}` : ''}`}
+        voltar="/produtores"
+        descricao={[localDoProdutor(produtor), produtor.telefone].filter(Boolean).join(' · ') || undefined}
         acoes={
           <>
             <Permitido acao="ver" recurso="plano" alvo={alvo}>

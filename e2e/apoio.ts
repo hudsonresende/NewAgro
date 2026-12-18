@@ -25,12 +25,28 @@ export async function fazerLogin(page: Page, nome: string) {
   await page.getByRole('button', { name: 'Entrar' }).click()
 }
 
-/** Limpa os dados do navegador e entra (por padrão como Técnico A, o usuário dos fluxos de técnico). */
+/**
+ * Base de testes (fictícia, com várias empresas e papéis), sem nada criado antes,
+ * e entra (por padrão como Técnico A, o usuário dos fluxos de técnico).
+ */
 export async function comecarLimpo(page: Page, usuario = 'Técnico A') {
   await page.goto('/entrar')
-  await page.evaluate(() => localStorage.clear())
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('newagro:base', 'testes')
+  })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
   await fazerLogin(page, usuario)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Olá')
+}
+
+/** Base do Salmo (o padrão do app: o caso das planilhas dele), sem nada criado antes. */
+export async function comecarNaBaseDoSalmo(page: Page) {
+  await page.goto('/entrar')
+  await page.evaluate(() => localStorage.clear())
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
+  await fazerLogin(page, 'Salmo')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Olá, Salmo')
 }

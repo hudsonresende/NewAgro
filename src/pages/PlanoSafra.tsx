@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { DialogoConfirmar, mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import { ROTULO_FASE, type OperacaoPlano, type Produto, type Talhao } from '@/domain/types'
@@ -33,8 +34,14 @@ export function PlanoSafra() {
   const recarregar = () => setVersao((v) => v + 1)
   const { produtor, carregando, talhoes, produtos, resumo } = usePlano(produtorId, safra, versao)
   const [rascunho, setRascunho] = useState<RascunhoOperacao>(rascunhoVazio)
+  /** Como o formulário estava ao abrir (vazio ou a operação em edição): o que mudou desde então ainda não foi salvo. */
+  const [rascunhoBase, setRascunhoBase] = useState<RascunhoOperacao>(rascunhoVazio)
   const [erros, setErros] = useState<string[]>([])
   const [entrada, setEntrada] = useState<{ produtoId: string; quantidade: number | null }>({ produtoId: '', quantidade: null })
+  const formSujo = mudou(rascunho, rascunhoBase)
+  const { dialogo } = useAvisoAoSair(formSujo || !!entrada.produtoId || entrada.quantidade !== null)
+  /** Ação que apagaria o que está no formulário ou uma operação: espera a confirmação. */
+  const [confirmar, setConfirmar] = useState<{ titulo: string; texto: string; botao: string; acao: () => void } | null>(null)
 
   if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
@@ -64,21 +71,43 @@ export function PlanoSafra() {
       criadoPor: anterior?.criadoPor ?? usuario.id,
       criadoEm: anterior?.criadoEm ?? new Date().toISOString(),
     })
-    setRascunho(rascunhoVazio())
+    limparForm()
     recarregar()
   }
 
-  function preencher(o: OperacaoPlano, copia: boolean) {
+  function limparForm() {
+    setRascunho(rascunhoVazio())
+    setRascunhoBase(rascunhoVazio())
     setErros([])
-    setRascunho({
+  }
+
+  /** Executa já, ou pergunta antes se o formulário tem algo que ainda não foi salvo. */
+  function semPerderRascunho(acao: () => void) {
+    if (!formSujo) return acao()
+    setConfirmar({
+      titulo: 'Descartar o que está no formulário?',
+      texto: `A operação ${rascunho.nome.trim() ? `"${rascunho.nome.trim()}" ` : ''}tem alterações que ainda não foram salvas.`,
+      botao: 'Descartar',
+      acao,
+    })
+  }
+
+  function preencher(o: OperacaoPlano, copia: boolean) {
+    const novo: RascunhoOperacao = {
       id: copia ? undefined : o.id,
       nome: o.nome,
       dataSugerida: o.dataSugerida,
       percentualArea: o.percentualArea,
       talhaoIds: copia ? [] : o.talhaoIds,
       itens: o.itens.map((i) => ({ ...i })),
+    }
+    semPerderRascunho(() => {
+      setErros([])
+      setRascunho(novo)
+      // Editar: o formulário parte da operação salva. Duplicar: parte do vazio (a cópia ainda não existe).
+      setRascunhoBase(copia ? rascunhoVazio() : novo)
+      document.getElementById('form-operacao')?.scrollIntoView({ behavior: 'smooth' })
     })
-    document.getElementById('form-operacao')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   async function marcarAplicada(o: OperacaoPlano, aplicada: boolean) {
@@ -86,9 +115,17 @@ export function PlanoSafra() {
     recarregar()
   }
 
-  async function excluir(o: OperacaoPlano) {
-    await repositorio.excluirOperacao(empresa.id, o.id)
-    recarregar()
+  function excluir(o: OperacaoPlano) {
+    setConfirmar({
+      titulo: `Excluir a operação "${o.nome}"?`,
+      texto: `Ela sai do plano da safra com os ${o.itens.length} produto(s) dela. Não dá para desfazer.`,
+      botao: 'Excluir operação',
+      acao: async () => {
+        await repositorio.excluirOperacao(empresa.id, o.id)
+        if (rascunho.id === o.id) limparForm()
+        recarregar()
+      },
+    })
   }
 
   async function lancarEntrada() {
@@ -112,8 +149,23 @@ export function PlanoSafra() {
 
   return (
     <>
+      {dialogo}
+      {confirmar && (
+        <DialogoConfirmar
+          titulo={confirmar.titulo}
+          texto={confirmar.texto}
+          confirmar={confirmar.botao}
+          cancelar="Manter"
+          aoConfirmar={() => {
+            confirmar.acao()
+            setConfirmar(null)
+          }}
+          aoCancelar={() => setConfirmar(null)}
+        />
+      )}
       <PageHeader
         titulo={`Plano da safra ${safra}`}
+        voltar={`/produtores/${produtor.id}`}
         descricao={
           <Link to={`/produtores/${produtor.id}`} className="underline">
             {produtor.nome}
@@ -131,7 +183,7 @@ export function PlanoSafra() {
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Resumo do plano">
         <Resumo rotulo="Custo da safra" valor={reais(resumo.custoTotal)} />
         <Resumo rotulo="Custo por hectare" valor={resumo.custoHa === null ? '–' : `${reais(resumo.custoHa)}/ha`} detalhe={`${formatarNumero(resumo.areaPlano, 2)} ha no plano`} />
-        <Resumo rotulo="Operações aplicadas" valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`} />
+        <Resumo rotulo="Operações aplicadas" valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`} detalhe={`${reais(resumo.custoAplicado)} já aplicados`} />
         <Resumo rotulo="Produtos a comprar" valor={String(aComprar.length)} detalhe={aComprar.length ? 'veja o estoque abaixo' : 'o estoque cobre o plano'} />
       </div>
 
@@ -260,8 +312,8 @@ export function PlanoSafra() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={salvarOperacao}>{rascunho.id ? 'Salvar alterações' : 'Salvar operação'}</Button>
-              {(rascunho.id || rascunho.nome) && (
-                <Button variant="fantasma" onClick={() => setRascunho(rascunhoVazio())}>
+              {(rascunho.id || formSujo) && (
+                <Button variant="fantasma" onClick={() => semPerderRascunho(limparForm)}>
                   Cancelar
                 </Button>
               )}
