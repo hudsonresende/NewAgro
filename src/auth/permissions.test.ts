@@ -52,6 +52,15 @@ describe('pode()', () => {
     expect(pode(ctx('leitura'), 'ver', 'talhao')).toBe(true)
   })
 
+  it('técnico exclui análise e recomendação só na própria carteira; assistente e leitura não excluem', () => {
+    expect(pode(ctx('tecnico'), 'excluir', 'analise', { empresaId: 'e1', tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('tecnico'), 'excluir', 'recomendacao', { empresaId: 'e1', tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('tecnico'), 'excluir', 'analise', { empresaId: 'e1', tecnicoId: 'u2' })).toBe(false)
+    expect(pode(ctx('tecnico'), 'excluir', 'talhao', { empresaId: 'e1', tecnicoId: 'u1' })).toBe(false)
+    expect(pode(ctx('assistente'), 'excluir', 'analise', { tecnicoId: 'u1' })).toBe(false)
+    expect(pode(ctx('leitura'), 'excluir', 'recomendacao', { empresaId: 'e1' })).toBe(false)
+  })
+
   it('técnico vê métodos mas não edita', () => {
     expect(pode(ctx('tecnico'), 'ver', 'metodo')).toBe(true)
     expect(pode(ctx('tecnico'), 'editar', 'metodo')).toBe(false)

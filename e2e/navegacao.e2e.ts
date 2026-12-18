@@ -108,6 +108,7 @@ test('Componentes e Empresa saem do menu; Empresa só pelo admin da plataforma',
   await expect(titulo(page)).toHaveText('Plataforma')
 
   // quem não é admin da plataforma não abre, nem pelo endereço
+  await entrarComo(page, 'Técnico A')
   await page.goto('/empresa')
   await expect(titulo(page)).toContainText('Olá')
 })

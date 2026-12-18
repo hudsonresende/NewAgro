@@ -4,6 +4,7 @@
  * Todos os métodos recebem a empresa atual: nenhum dado cruza empresas.
  */
 import type { AnaliseSolo, EntradaEstoque, Fazenda, Id, OperacaoPlano, Produto, Produtor, Recomendacao, Talhao, Usuario } from '@/domain/types'
+import { motivoParaNaoExcluirAnalise, motivoParaNaoExcluirRecomendacao } from '@/domain/exclusao'
 import { METODOS_OFICIAIS } from '@/engine/metodos/quinta-aproximacao-mg'
 import type { ConfigMetodo } from '@/engine/tipos'
 import * as mock from './mock'
@@ -44,6 +45,10 @@ export interface Repositorio {
   listarOperacoes(empresaId: Id, produtorId: Id, safra?: string): Promise<OperacaoPlano[]>
   salvarOperacao(o: OperacaoPlano): Promise<OperacaoPlano>
   excluirOperacao(empresaId: Id, id: Id): Promise<void>
+  /** Exclui a análise e as recomendações dela. Recusa se alguma já foi enviada ao produtor. */
+  excluirAnalise(empresaId: Id, id: Id): Promise<void>
+  /** Exclui uma recomendação ainda não enviada. */
+  excluirRecomendacao(empresaId: Id, id: Id): Promise<void>
   listarEntradasEstoque(empresaId: Id, produtorId: Id): Promise<EntradaEstoque[]>
   salvarEntradaEstoque(e: EntradaEstoque): Promise<EntradaEstoque>
 }
@@ -66,8 +71,8 @@ interface Criados {
   usuarios: Usuario[]
   operacoes: OperacaoPlano[]
   estoque: EntradaEstoque[]
-  /** Ids de itens da base inicial que o usuário excluiu. */
-  excluidos: string[]
+  /** Ids excluídos: análises e recomendações (inclusive da base inicial) e operações da base inicial. */
+  excluidos: Id[]
 }
 const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [], operacoes: [], estoque: [], excluidos: [] })
 
@@ -105,10 +110,10 @@ const todos = {
   produtores: () => juntar(mock.produtores, criados.produtores),
   fazendas: () => juntar(mock.fazendas, criados.fazendas),
   talhoes: () => juntar(mock.talhoes, criados.talhoes),
-  analises: () => juntar(mock.analises, criados.analises),
+  analises: () => juntar(mock.analises, criados.analises).filter((a) => !criados.excluidos.includes(a.id)),
   produtos: () => juntar(mock.produtos, criados.produtos),
   metodos: () => [...METODOS_OFICIAIS, ...criados.metodos],
-  recomendacoes: () => criados.recomendacoes,
+  recomendacoes: () => criados.recomendacoes.filter((r) => !criados.excluidos.includes(r.id)),
   usuarios: () => juntar(mock.usuarios, criados.usuarios),
   operacoes: () => juntar(mock.operacoes, criados.operacoes),
   estoque: () => juntar(mock.estoque, criados.estoque),
@@ -235,6 +240,23 @@ export const repositorioMemoria: Repositorio = {
     if (!todos.operacoes().some((o) => o.id === id && o.empresaId === empresaId)) return
     criados.operacoes = criados.operacoes.filter((o) => o.id !== id)
     if (mock.operacoes.some((o) => o.id === id)) criados.excluidos.push(id)
+    persistir()
+  },
+  async excluirAnalise(empresaId, id) {
+    const analise = daEmpresa(todos.analises(), empresaId).find((a) => a.id === id)
+    if (!analise) return
+    const recs = daEmpresa(todos.recomendacoes(), empresaId).filter((r) => r.analiseId === id)
+    const motivo = motivoParaNaoExcluirAnalise(recs)
+    if (motivo) throw new Error(motivo)
+    criados.excluidos.push(id, ...recs.map((r) => r.id))
+    persistir()
+  },
+  async excluirRecomendacao(empresaId, id) {
+    const r = daEmpresa(todos.recomendacoes(), empresaId).find((x) => x.id === id)
+    if (!r) return
+    const motivo = motivoParaNaoExcluirRecomendacao(r)
+    if (motivo) throw new Error(motivo)
+    criados.excluidos.push(id)
     persistir()
   },
   async listarEntradasEstoque(empresaId, produtorId) {

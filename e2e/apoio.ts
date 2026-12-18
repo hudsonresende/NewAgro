@@ -19,21 +19,34 @@ export async function preencherCamada(page: Page, camada: '0–20' | '20–40', 
   return cartao
 }
 
-/** Base de testes (fictícia, com várias empresas e papéis), sem nada criado antes. */
-export async function comecarLimpo(page: Page) {
-  await page.goto('/')
+/** Na tela de entrar, escolhe o usuário e entra. */
+export async function fazerLogin(page: Page, nome: string) {
+  await page.getByRole('radiogroup', { name: 'Usuário' }).getByText(nome, { exact: true }).click()
+  await page.getByRole('button', { name: 'Entrar' }).click()
+}
+
+/**
+ * Base de testes (fictícia, com várias empresas e papéis), sem nada criado antes,
+ * e entra (por padrão como Técnico A, o usuário dos fluxos de técnico).
+ */
+export async function comecarLimpo(page: Page, usuario = 'Técnico A') {
+  await page.goto('/entrar')
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem('newagro:base', 'testes')
   })
   await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
+  await fazerLogin(page, usuario)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Olá')
 }
 
 /** Base do Salmo (o padrão do app: o caso das planilhas dele), sem nada criado antes. */
 export async function comecarNaBaseDoSalmo(page: Page) {
-  await page.goto('/')
+  await page.goto('/entrar')
   await page.evaluate(() => localStorage.clear())
   await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible()
+  await fazerLogin(page, 'Salmo')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Olá, Salmo')
 }

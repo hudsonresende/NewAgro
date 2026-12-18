@@ -1,6 +1,6 @@
-import { FlaskConical, Home, Menu, Package, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { FlaskConical, Home, LogOut, Menu, Package, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
 import { cn } from '@/lib/utils'
 
@@ -147,7 +147,8 @@ function SeletorSimulado(props: {
   trocarUsuario: (id: string) => void
   trocarEmpresa: (id: string) => void
 }) {
-  const { usuarios } = useSessao()
+  const { usuarios, sair } = useSessao()
+  const navegar = useNavigate()
   return (
     <div className="m-3 flex flex-col gap-2 rounded-lg border border-dashed border-borda p-3 text-xs">
       <span className="flex items-center gap-1 font-medium text-texto-suave">
@@ -175,6 +176,16 @@ function SeletorSimulado(props: {
           </select>
         </label>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          sair()
+          navegar('/entrar')
+        }}
+        className="flex items-center gap-1 self-start rounded-md px-1 py-1 text-texto-suave hover:text-texto"
+      >
+        <LogOut className="size-3" /> Sair
+      </button>
     </div>
   )
 }

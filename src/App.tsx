@@ -1,8 +1,10 @@
-import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider } from 'react-router'
-import { SessaoProvider } from '@/auth/sessao'
+import type { ReactNode } from 'react'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useLocation } from 'react-router'
+import { SessaoProvider, useSessao } from '@/auth/sessao'
 import { AppShell, Mais } from '@/components/layout/AppShell'
 import { Admin, Empresa } from '@/pages/Admin'
 import { DesignSystem } from '@/pages/DesignSystem'
+import { Entrar } from '@/pages/Entrar'
 import { Equipe } from '@/pages/Equipe'
 import { Inicio } from '@/pages/Inicio'
 import { MetodoDetalhe, Metodos } from '@/pages/Metodos'
@@ -18,6 +20,15 @@ import { RelatorioFazenda } from '@/pages/RelatorioFazenda'
 import { RelatorioProdutor } from '@/pages/RelatorioProdutor'
 import { Talhao } from '@/pages/Talhao'
 
+/** Telas do app exigem login; sem ele, vai para a tela de entrar e volta para onde estava. */
+function ExigeLogin({ children }: { children: ReactNode }) {
+  const { logado } = useSessao()
+  const local = useLocation()
+  if (logado) return <>{children}</>
+  const volta = local.pathname + local.search
+  return <Navigate to={volta === '/' ? '/entrar' : `/entrar?volta=${encodeURIComponent(volta)}`} replace />
+}
+
 /**
  * Rotas com o roteador de dados do React Router: é ele que permite segurar a navegação
  * quando há um formulário com alterações não salvas (useBlocker, ver components/ui/voltar.tsx).
@@ -25,7 +36,14 @@ import { Talhao } from '@/pages/Talhao'
 const roteador = createBrowserRouter(
   createRoutesFromElements(
     <>
-      <Route element={<AppShell />}>
+      <Route path="entrar" element={<Entrar />} />
+      <Route
+        element={
+          <ExigeLogin>
+            <AppShell />
+          </ExigeLogin>
+        }
+      >
         <Route index element={<Inicio />} />
         <Route path="produtores" element={<Produtores />} />
         <Route path="produtores/novo" element={<NovoProdutor />} />
@@ -42,8 +60,8 @@ const roteador = createBrowserRouter(
         <Route path="metodos" element={<Metodos />} />
         <Route path="metodos/:metodoId" element={<MetodoDetalhe />} />
         <Route path="produtos" element={<Produtos />} />
-      <Route path="produtos/novo" element={<NovoProduto />} />
-      <Route path="produtos/:produtoId" element={<ProdutoDetalhe />} />
+        <Route path="produtos/novo" element={<NovoProduto />} />
+        <Route path="produtos/:produtoId" element={<ProdutoDetalhe />} />
         {/* Papéis e permissões: fora do menu por enquanto; só o admin da plataforma abre (pela tela Plataforma). */}
         <Route path="empresa" element={<Empresa />} />
         <Route path="equipe" element={<Equipe />} />
@@ -51,8 +69,8 @@ const roteador = createBrowserRouter(
         <Route path="mais" element={<Mais />} />
         {/* Componentes do design system: só no desenvolvimento (npm run dev), fora do app publicado. */}
         {import.meta.env.DEV && <Route path="design" element={<DesignSystem />} />}
-      {/* Endereço que não existe (ou /design fora do desenvolvimento): volta para o início. */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Endereço que não existe (ou /design fora do desenvolvimento): volta para o início. */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       {/* Relatórios e plano do produtor: fora da casca do app, abrem pelo link */}
       <Route path="r/:recomendacaoId" element={<RelatorioProdutor />} />
