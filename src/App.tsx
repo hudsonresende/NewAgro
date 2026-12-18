@@ -1,8 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
-import { SessaoProvider } from '@/auth/sessao'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { SessaoProvider, useSessao } from '@/auth/sessao'
 import { AppShell, Mais } from '@/components/layout/AppShell'
 import { Admin, Empresa } from '@/pages/Admin'
 import { DesignSystem } from '@/pages/DesignSystem'
+import { Entrar } from '@/pages/Entrar'
 import { Equipe } from '@/pages/Equipe'
 import { Inicio } from '@/pages/Inicio'
 import { MetodoDetalhe, Metodos } from '@/pages/Metodos'
@@ -18,12 +20,28 @@ import { RelatorioFazenda } from '@/pages/RelatorioFazenda'
 import { RelatorioProdutor } from '@/pages/RelatorioProdutor'
 import { Talhao } from '@/pages/Talhao'
 
+/** Telas do app exigem login; sem ele, vai para a tela de entrar e volta para onde estava. */
+function ExigeLogin({ children }: { children: ReactNode }) {
+  const { logado } = useSessao()
+  const local = useLocation()
+  if (logado) return <>{children}</>
+  const volta = local.pathname + local.search
+  return <Navigate to={volta === '/' ? '/entrar' : `/entrar?volta=${encodeURIComponent(volta)}`} replace />
+}
+
 export default function App() {
   return (
     <SessaoProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<AppShell />}>
+          <Route path="entrar" element={<Entrar />} />
+          <Route
+            element={
+              <ExigeLogin>
+                <AppShell />
+              </ExigeLogin>
+            }
+          >
             <Route index element={<Inicio />} />
             <Route path="produtores" element={<Produtores />} />
             <Route path="produtores/novo" element={<NovoProdutor />} />

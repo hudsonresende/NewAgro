@@ -10,6 +10,8 @@ export const empresas: Empresa[] = [
 ]
 
 export const usuarios: Usuario[] = [
+  /** Salmo: técnico de campo e dono da consultoria; primeiro testador. Admin da empresa (faz tudo que o técnico faz). */
+  { id: 'u-salmo', nome: 'Salmo', email: 'salmo@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'admin-empresa' }] },
   { id: 'u-admin', nome: 'Admin da plataforma', email: 'admin@newagro.test', adminPlataforma: true, vinculos: [{ empresaId: 'e1', papelId: 'admin-empresa' }, { empresaId: 'e2', papelId: 'admin-empresa' }] },
   { id: 'u-tec1', nome: 'Técnico A', email: 'tecnico.a@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'tecnico' }] },
   { id: 'u-tec2', nome: 'Técnico B', email: 'tecnico.b@newagro.test', adminPlataforma: false, vinculos: [{ empresaId: 'e1', papelId: 'tecnico' }] },
