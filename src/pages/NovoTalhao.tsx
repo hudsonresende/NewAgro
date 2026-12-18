@@ -4,7 +4,7 @@ import { usePode, useSessao } from '@/auth/sessao'
 import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
+import { CampoCalculado, CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
@@ -170,9 +170,7 @@ function FormTalhao({
             <CampoNumerico rotulo="Espaçamento entre plantas" unidade="m, opcional" valor={f.entrePlantas} aoMudar={(v) => setF({ ...f, entrePlantas: v })} />
             <Erro msg={erros.entrePlantas} />
           </div>
-          <div className="flex flex-col justify-end text-sm text-texto-suave">
-            Plantas por hectare: <strong className="text-texto">{plantasHa?.toLocaleString('pt-BR') ?? '–'}</strong>
-          </div>
+          <CampoCalculado rotulo="Plantas por hectare" valor={plantasHa?.toLocaleString('pt-BR') ?? '–'} dica="calculado pelo espaçamento" />
           <CampoTexto rotulo="Variedade (opcional)" valor={f.variedade} aoMudar={(v) => setF({ ...f, variedade: v })} />
           <div>
             <CampoNumerico rotulo="Ano de plantio (opcional)" valor={f.anoPlantio} aoMudar={(v) => setF({ ...f, anoPlantio: v })} />
@@ -193,7 +191,7 @@ function FormTalhao({
             <CampoNumerico rotulo="Produtividade esperada (opcional)" unidade="sc/ha" valor={f.produtividade} aoMudar={(v) => setF({ ...f, produtividade: v })} />
             <Erro msg={erros.produtividade} />
           </div>
-          <div className="flex items-end pb-2">
+          <div className="flex h-10 items-center self-end">
             <CampoMarcar rotulo="Lavoura irrigada" marcado={f.irrigado} aoMudar={(v) => setF({ ...f, irrigado: v })} />
           </div>
         </CardContent>

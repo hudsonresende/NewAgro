@@ -280,7 +280,7 @@ function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { 
               aoMudar={(v) => muda({ unidade: v as 'kg' | 'L' })}
             />
             <CampoNumerico rotulo="Dose usual" unidade={`${un}/ha`} valor={f.dosePadraoHa ?? null} aoMudar={(v) => muda({ dosePadraoHa: v })} />
-            <CampoNumerico rotulo="Preço médio" unidade={`R$/${un}`} valor={f.precoUnitario ?? null} aoMudar={(v) => muda({ precoUnitario: v })} />
+            <CampoNumerico rotulo="Preço médio" unidade={`R$/${un}`} casas={2} valor={f.precoUnitario ?? null} aoMudar={(v) => muda({ precoUnitario: v })} />
             {f.tipo === 'corretivo' && <CampoNumerico rotulo="PRNT" unidade="%" valor={f.prnt} aoMudar={(v) => muda({ prnt: v })} />}
           </fieldset>
           {erros.length > 0 && (

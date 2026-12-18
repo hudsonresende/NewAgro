@@ -1,8 +1,9 @@
 import { FlaskConical, Home, LogOut, Menu, Package, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
 import { cn } from '@/lib/utils'
+import { LugarBarraAcoes } from './BarraAcoes'
 
 interface ItemMenu {
   para: string
@@ -30,6 +31,7 @@ export function useItensMenu(): ItemMenu[] {
 export function AppShell() {
   const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa, usuarios } = useSessao()
   const visiveis = useItensMenu()
+  const [lugarBarra, setLugarBarra] = useState<HTMLElement | null>(null)
 
   return (
     <div className="flex h-full">
@@ -86,9 +88,14 @@ export function AppShell() {
 
         <main className="flex flex-1 flex-col overflow-y-auto">
           <div className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-            <Outlet />
+            <LugarBarraAcoes value={lugarBarra}>
+              <Outlet />
+            </LugarBarraAcoes>
           </div>
         </main>
+
+        {/* Barra de ações da tela (BarraAcoes): sempre no rodapé, fora da área que rola */}
+        <div ref={setLugarBarra} className="shrink-0 empty:hidden" />
 
         {/* Barra inferior (celular) */}
         <nav className="flex shrink-0 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">

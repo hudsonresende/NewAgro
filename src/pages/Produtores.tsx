@@ -205,9 +205,9 @@ export function ProdutorDetalhe() {
         {fazendas.map((f) => (
           <Card key={f.id}>
             <CardHeader>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="flex flex-wrap gap-2 md:justify-end">
                   <Permitido acao="criar" recurso="analise" alvo={alvo}>
                     <Link to={`/fazendas/${f.id}/laudo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
                       <FlaskConical /> Laudo da fazenda

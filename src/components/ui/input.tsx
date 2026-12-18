@@ -21,21 +21,29 @@ type CampoNumericoProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 
   aoMudar: (valor: number | null) => void
   /** Rótulo só para leitor de tela (ex.: campo dentro de uma tabela, onde o cabeçalho já diz o que é). */
   ocultarRotulo?: boolean
+  /** Casas decimais ao mostrar um valor já gravado (ex.: preço em R$ = 2). Não altera o valor salvo. */
+  casas?: number
+}
+
+function textoDoValor(valor: number | null, casas?: number) {
+  if (valor === null) return ''
+  const v = casas === undefined ? valor : Math.round(valor * 10 ** casas) / 10 ** casas
+  return String(v).replace('.', ',')
 }
 
 /** Campo numérico com rótulo e unidade. Abre teclado numérico no celular e aceita vírgula. */
-export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ocultarRotulo, ...props }: CampoNumericoProps) {
+export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ocultarRotulo, casas, ...props }: CampoNumericoProps) {
   const id = useId()
   // Guarda o texto digitado: "1," ainda não é número, mas não pode sumir enquanto a pessoa digita.
-  const [texto, setTexto] = useState(valor === null ? '' : String(valor).replace('.', ','))
+  const [texto, setTexto] = useState(textoDoValor(valor, casas))
   useEffect(() => {
     const atual = texto.replace(',', '.').trim()
     const numeroAtual = atual === '' ? null : Number(atual)
-    if (numeroAtual !== valor) setTexto(valor === null ? '' : String(valor).replace('.', ','))
+    if (numeroAtual !== valor) setTexto(textoDoValor(valor, casas))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor])
   return (
-    <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
+    <label htmlFor={id} className={cn('flex flex-col justify-end gap-1', className)}>
       <span className={ocultarRotulo ? 'sr-only' : 'text-xs font-medium text-texto-suave'}>
         {rotulo} {unidade && <span className="font-normal">({unidade})</span>}
       </span>
@@ -93,7 +101,7 @@ export function CampoSelecao({
 }) {
   const id = useId()
   return (
-    <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
+    <label htmlFor={id} className={cn('flex flex-col justify-end gap-1', className)}>
       <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
       <select id={id} className="h-10 rounded-lg border border-borda bg-superficie px-2 text-sm" value={valor} onChange={(e) => aoMudar(e.target.value)}>
         {opcoes.map(([v, r]) => (
@@ -113,5 +121,17 @@ export function CampoMarcar({ rotulo, marcado, aoMudar }: { rotulo: ReactNode; m
       <input type="checkbox" className="size-4 accent-marca-600" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} />
       {rotulo}
     </label>
+  )
+}
+
+/** Valor calculado pela tela (não se digita): mesmo formato de um campo, para alinhar com os demais. */
+export function CampoCalculado({ rotulo, valor, dica }: { rotulo: ReactNode; valor: ReactNode; dica?: string }) {
+  return (
+    <div className="flex flex-col justify-end gap-1">
+      <span className="text-xs font-medium text-texto-suave">
+        {rotulo} {dica && <span className="font-normal">({dica})</span>}
+      </span>
+      <output className="flex h-10 items-center rounded-lg border border-dashed border-borda bg-fundo px-3 text-sm font-medium">{valor}</output>
+    </div>
   )
 }
