@@ -17,11 +17,11 @@ export function SaturacaoCTC({ derivados }: { derivados: Derivados }) {
   ]
   return (
     <div>
-      <p className="mb-1 text-xs font-medium text-texto-suave">Saturação na CTC (T) e relações</p>
-      <dl className="grid grid-cols-4 gap-1 text-center text-sm sm:grid-cols-8" aria-label="Saturação na CTC e relações">
+      <p className="mb-1 text-legenda font-medium text-texto-suave">Saturação na CTC (T) e relações</p>
+      <dl className="grid grid-cols-4 gap-1 text-center text-apoio sm:grid-cols-8" aria-label="Saturação na CTC e relações">
         {itens.map(([rotulo, valor]) => (
           <div key={rotulo} className="rounded-md border border-borda px-1 py-1">
-            <dt className="text-xs text-texto-suave">{rotulo}</dt>
+            <dt className="text-legenda text-texto-suave">{rotulo}</dt>
             <dd className="font-medium">{valor}</dd>
           </div>
         ))}

@@ -2,7 +2,16 @@ import { expect, type Page } from '@playwright/test'
 
 /** Troca o usuário simulado (seletor do menu lateral no PC ou do topo no celular). */
 export async function entrarComo(page: Page, nome: string) {
-  await page.getByRole('combobox', { name: /Usuário/ }).filter({ visible: true }).first().selectOption({ label: nome })
+  const seletor = page.getByRole('combobox', { name: /Usuário/ }).filter({ visible: true }).first()
+  if (await seletor.isVisible()) {
+    await seletor.selectOption({ label: nome })
+    return
+  }
+  // Celular: a simulação mora em "Mais" (como a conta no UaiTreino). Troca lá e volta para a mesma tela.
+  const volta = page.url()
+  await page.getByRole('link', { name: 'Mais', exact: true }).click()
+  await seletor.selectOption({ label: nome })
+  await page.goto(volta)
 }
 
 /** Navega pelo menu principal (lateral no PC, inferior no celular). */

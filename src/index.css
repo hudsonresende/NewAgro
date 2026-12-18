@@ -32,12 +32,79 @@
   --color-alerta: #b45309;
   --color-alerta-fundo: #fef3c7;
 
+  /* Estados (StatusChip): verde = resolvido, âmbar = espera você, vermelho = problema. */
+  --color-sucesso: #2f6b3a;
+  --color-sucesso-fundo: #e3f1e5;
+  --color-perigo: #b42318;
+  --color-perigo-fundo: #fde8e6;
+  /* Texto sobre fundo de cor cheia (botão principal, classes de interpretação). */
+  --color-sobre-cor: #ffffff;
+
   --radius-cartao: 0.875rem;
+
+  /*
+   * Escala de letra com nome (como no UaiTreino): as telas usam text-legenda, text-apoio…, nunca text-xs/text-sm.
+   * Os valores são os mesmos que o app já usava (xs, sm, base, lg, xl, 2xl, 3xl): o nome muda, o visual não.
+   */
+  --text-legenda: 0.75rem;
+  --text-legenda--line-height: 1rem;
+  --text-apoio: 0.875rem;
+  --text-apoio--line-height: 1.25rem;
+  --text-corpo: 1rem;
+  --text-corpo--line-height: 1.5rem;
+  --text-destaque: 1.125rem;
+  --text-destaque--line-height: 1.75rem;
+  --text-subtitulo: 1.25rem;
+  --text-subtitulo--line-height: 1.75rem;
+  --text-titulo: 1.5rem;
+  --text-titulo--line-height: 2rem;
+  --text-titulo-grande: 1.875rem;
+  --text-titulo-grande--line-height: 2.25rem;
 }
 
 @layer base {
   html, body, #root { height: 100%; }
   body {
     @apply bg-fundo text-texto font-sans antialiased;
+  }
+
+  /*
+   * TOQUE DE APLICATIVO, NÃO DE SITE (mesmas regras do UaiTreino, plano-cara-de-app).
+   * - Sem o retângulo cinza (iPhone) ou a tinta azulada (Android) ao tocar: cada botão já tem o seu hover/active.
+   * - Toque duplo não amplia nem espera 300 ms.
+   */
+  html {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Segurar o dedo num controle não seleciona texto nem abre "Copiar". O texto do conteúdo continua selecionável. */
+  button, a, [role="button"], [role="tab"], nav, label {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Campo sempre aceita seleção: no iPhone, campo que herda user-select: none (dentro de label) não aceita digitação. */
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* A página não estica no celular: arrastar além do fim não puxa a barra inferior nem recarrega no Android. */
+  @media (pointer: coarse) {
+    html, body { overscroll-behavior-y: none; }
+  }
+}
+
+/*
+ * CAMPO COM 16 PX OU MAIS NO CELULAR. Abaixo disso o iPhone amplia a tela ao tocar no campo e ela fica ampliada.
+ * Fica fora de @layer de propósito: CSS sem camada vence as classes utilitárias (o text-apoio dos campos),
+ * então vale para qualquer campo, inclusive os escritos direto nas telas. No PC (mouse) o campo segue com 14 px.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
   }
 }

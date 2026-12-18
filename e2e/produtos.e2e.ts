@@ -49,7 +49,7 @@ test('Salmo vê os produtos da planilha por classe, busca, abre e edita', async 
   await page.getByRole('link', { name: 'Voltar' }).click()
   await expect(dialogo).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produtos')
-  await expect(page.getByRole('link', { name: /Oberon/ })).toContainText(/R\$\s200,00\/L/)
+  await expect(page.getByRole('main').getByText(/R\$\s200,00\/L/)).toBeVisible() // na linha (celular) ou na coluna Preço (PC)
 })
 
 test('técnico vê o produto só para leitura', async ({ page }) => {
@@ -69,5 +69,5 @@ test('produto da plataforma: só o admin da plataforma edita', async ({ page }) 
   await page.getByLabel(/^K₂O/).fill('58')
   await page.getByRole('button', { name: 'Salvar alterações' }).click()
   await page.getByRole('link', { name: 'Voltar' }).click()
-  await expect(page.getByRole('link', { name: /Cloreto de potássio/ })).toContainText('58% K₂O')
+  await expect(page.getByRole('main').getByText(/58% K₂O/)).toBeVisible() // na linha da lista (celular) ou na coluna Composição (PC)
 })

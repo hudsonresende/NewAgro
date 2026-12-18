@@ -7,7 +7,7 @@ const fmt = (v: number, unidade: 'kg' | 't') => `${v.toLocaleString('pt-BR', { m
 export function TotalSafra({ total }: { total: TotalFazenda }) {
   if (total.usadas.length === 0) return null
   return (
-    <section aria-label={`Compras da safra ${total.safra}`} className="rounded-lg bg-marca-50 p-3 text-sm">
+    <section aria-label={`Compras da safra ${total.safra}`} className="rounded-lg bg-marca-50 p-3 text-apoio">
       <h3 className="mb-2 flex items-center gap-2 font-medium">
         <ShoppingCart className="size-4" /> Para comprar na safra {total.safra}
       </h3>

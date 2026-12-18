@@ -26,20 +26,20 @@ export function EditorInterpretacao({ itens, aoMudar }: { itens: Interpretacao[]
         {itens.map((it, ii) => (
           <section key={it.variavel} aria-label={`Faixas de ${it.nome}`} className="flex flex-col gap-2 rounded-lg border border-borda p-3">
             <h3 className="flex flex-wrap items-center gap-2 font-medium">
-              {it.nome} <span className="text-sm font-normal text-texto-suave">({it.unidade})</span>
+              {it.nome} <span className="text-apoio font-normal text-texto-suave">({it.unidade})</span>
               {it.aConferir && <AConferir motivo={it.observacao} />}
             </h3>
-            {it.faixas.length === 0 && <p className="text-sm text-texto-suave">Nenhuma faixa cadastrada.</p>}
+            {it.faixas.length === 0 && <p className="text-apoio text-texto-suave">Nenhuma faixa cadastrada.</p>}
             {it.faixas.map((f, k) => {
               const ultima = k === it.faixas.length - 1
               return (
                 <div key={k} className="flex flex-wrap items-end gap-2">
                   <CampoSelecao className="w-36" rotulo={`Faixa ${k + 1}`} valor={f.classe} opcoes={OPCOES_CLASSE} aoMudar={(v) => aoMudar(ii, (c) => (c.faixas[k].classe = v as Classe))} />
                   {ultima ? (
-                    <span className="pb-2 text-sm text-texto-suave">{f.min === null ? 'qualquer valor' : `a partir de ${f.min}`}</span>
+                    <span className="pb-2 text-apoio text-texto-suave">{f.min === null ? 'qualquer valor' : `a partir de ${f.min}`}</span>
                   ) : (
                     <>
-                      <span className="pb-2 text-sm text-texto-suave">{f.min === null ? 'abaixo de' : `de ${f.min} até abaixo de`}</span>
+                      <span className="pb-2 text-apoio text-texto-suave">{f.min === null ? 'abaixo de' : `de ${f.min} até abaixo de`}</span>
                       <CampoNumerico className="w-24" rotulo={<span className="sr-only">{`${it.nome}: fim da faixa ${k + 1}`}</span>} valor={f.max} aoMudar={(v) => aoMudar(ii, (c) => mudarCorte(c, k, v))} placeholder="?" />
                     </>
                   )}
@@ -68,9 +68,9 @@ export function ResumoInterpretacao({ itens }: { itens: Interpretacao[] }) {
   return (
     <div>
       <h3 className="mb-1 font-medium">Interpretação do solo (0–20 cm)</h3>
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul className="flex flex-col gap-2 text-apoio">
         {itens.map((it) => (
-          <li key={it.variavel} className="grid grid-cols-[7.5rem_1fr] items-start gap-2 md:grid-cols-[11rem_1fr]">
+          <li key={it.variavel} className="grid grid-cols-[7.5rem_1fr] items-start gap-2 lg:grid-cols-[11rem_1fr]">
             <span>{it.nome}</span>
             <span className="flex flex-wrap items-center gap-1.5">
               {it.faixas.length === 0 ? (

@@ -18,7 +18,7 @@ async function conferirBarraNoRodape(page: Page, botao: string) {
   await expect(barra).toBeVisible()
   const caixa = (await barra.boundingBox())!
   if (ehCelular(page)) {
-    const menu = (await page.getByRole('link', { name: 'Mais', exact: true }).boundingBox())!
+    const menu = (await page.getByRole('navigation', { name: 'Navegação principal' }).boundingBox())!
     // a barra termina onde começa o menu inferior (tolerância de 2 px pela borda)
     expect(Math.abs(caixa.y + caixa.height - menu.y)).toBeLessThanOrEqual(2)
   } else {

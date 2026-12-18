@@ -10,7 +10,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { StatusChip } from '@/components/ui/status-chip'
+import { PageHeader } from '@/components/ui/page-header'
 import { DialogoConfirmar, mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { SAFRA_ATUAL } from '@/domain/safra'
@@ -44,9 +46,9 @@ export function PlanoSafra() {
   const [confirmar, setConfirmar] = useState<{ titulo: string; texto: string; botao: string; acao: () => void } | null>(null)
 
   if (carregando) return null
-  if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
+  if (!produtor) return <EstadoVazio titulo="Produtor não encontrado" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
-  if (!pode('ver', 'plano', alvo)) return <EmptyState titulo="Sem permissão para ver o plano da safra" />
+  if (!pode('ver', 'plano', alvo)) return <EstadoVazio titulo="Sem permissão para ver o plano da safra" />
   const podeEditar = pode('editar', 'plano', alvo)
   const podeCriar = pode('criar', 'plano', alvo)
   const unidade = (p: Produto) => p.unidade ?? 'kg'
@@ -180,7 +182,7 @@ export function PlanoSafra() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Resumo do plano">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do plano">
         <Resumo rotulo="Custo da safra" valor={reais(resumo.custoTotal)} />
         <Resumo rotulo="Custo por hectare" valor={resumo.custoHa === null ? '–' : `${reais(resumo.custoHa)}/ha`} detalhe={`${formatarNumero(resumo.areaPlano, 2)} ha no plano`} />
         <Resumo rotulo="Operações aplicadas" valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`} detalhe={`${reais(resumo.custoAplicado)} já aplicados`} />
@@ -189,7 +191,7 @@ export function PlanoSafra() {
 
       {comReceituario.length > 0 && (
         <Card className="mb-4 border-alerta" role="note" aria-label="Receituário agronômico">
-          <CardContent className="flex gap-2 pt-4 text-sm">
+          <CardContent className="flex gap-2 pt-4 text-apoio">
             <ShieldAlert className="size-5 shrink-0 text-alerta" />
             <p>
               {comReceituario.length} operação(ões) usam agrotóxicos. A legislação de agrotóxicos exige <strong>receituário agronômico</strong> emitido e assinado por profissional
@@ -199,8 +201,8 @@ export function PlanoSafra() {
         </Card>
       )}
 
-      <h2 className="mb-2 text-lg font-semibold">Operações</h2>
-      {resumo.operacoes.length === 0 && <EmptyState titulo="Nenhuma operação planejada" descricao="Monte a primeira operação no formulário abaixo." />}
+      <h2 className="mb-2 text-destaque font-semibold">Operações</h2>
+      {resumo.operacoes.length === 0 && <EstadoVazio titulo="Nenhuma operação planejada" descricao="Monte a primeira operação no formulário abaixo." />}
       <div className="mb-6 flex flex-col gap-3">
         {resumo.operacoes.map((o) => (
           <CartaoOperacao
@@ -224,7 +226,7 @@ export function PlanoSafra() {
             <CardTitle>{rascunho.id ? 'Editar operação' : 'Nova operação'}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <CampoTexto className="col-span-2" rotulo="Operação" list="sugestoes-operacao" valor={rascunho.nome} aoMudar={(v) => setRascunho({ ...rascunho, nome: v })} />
               <datalist id="sugestoes-operacao">
                 {SUGESTOES_OPERACAO.map((s) => (
@@ -235,7 +237,7 @@ export function PlanoSafra() {
               <CampoNumerico rotulo="% da área" unidade="%" valor={rascunho.percentualArea} aoMudar={(v) => setRascunho({ ...rascunho, percentualArea: v })} />
             </div>
             <fieldset>
-              <legend className="mb-1 text-xs font-medium text-texto-suave">Talhões</legend>
+              <legend className="mb-1 text-legenda font-medium text-texto-suave">Talhões</legend>
               <div className="mb-2 flex flex-wrap gap-2">
                 {fases.map((f) => (
                   <Button
@@ -260,7 +262,7 @@ export function PlanoSafra() {
               </div>
             </fieldset>
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-medium text-texto-suave">Produtos da calda</p>
+              <p className="text-legenda font-medium text-texto-suave">Produtos da calda</p>
               {rascunho.itens.map((item, n) => {
                 const p = produtos.find((x) => x.id === item.produtoId)
                 return (
@@ -304,7 +306,7 @@ export function PlanoSafra() {
               </div>
             </div>
             {erros.length > 0 && (
-              <ul role="alert" className="list-disc pl-4 text-sm text-classe-muito-baixo">
+              <ul role="alert" className="list-disc pl-4 text-apoio text-classe-muito-baixo">
                 {erros.map((e) => (
                   <li key={e}>{e}</li>
                 ))}
@@ -322,13 +324,13 @@ export function PlanoSafra() {
         </Card>
       )}
 
-      <h2 className="mb-2 text-lg font-semibold">Estoque</h2>
+      <h2 className="mb-2 text-destaque font-semibold">Estoque</h2>
       <Card className="mb-6">
         <CardContent className="overflow-x-auto pt-4">
           {resumo.estoque.length === 0 ? (
-            <p className="text-sm text-texto-suave">Sem produtos no plano nem no estoque.</p>
+            <p className="text-apoio text-texto-suave">Sem produtos no plano nem no estoque.</p>
           ) : (
-            <table className="w-full min-w-max text-sm" aria-label="Estoque">
+            <table className="w-full min-w-max text-apoio" aria-label="Estoque">
               <thead className="text-left text-texto-suave">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Produto</th>
@@ -351,7 +353,7 @@ export function PlanoSafra() {
                     <td className="py-2 pr-3">{qtd(e.aplicado, unidade(e.produto))}</td>
                     <td className="py-2 pr-3">{qtd(e.saldoHoje, unidade(e.produto))}</td>
                     <td className="py-2 pr-3">{qtd(e.disponivelAposPlano, unidade(e.produto))}</td>
-                    <td className="py-2">{e.comprar > 0 ? <Badge variant="alerta">{qtd(e.comprar, unidade(e.produto))}</Badge> : '–'}</td>
+                    <td className="py-2">{e.comprar > 0 ? <StatusChip tom="espera">{qtd(e.comprar, unidade(e.produto))}</StatusChip> : '–'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -376,10 +378,10 @@ export function PlanoSafra() {
 
       {resumo.porTalhao.length > 0 && (
         <>
-          <h2 className="mb-2 text-lg font-semibold">Custo por talhão</h2>
+          <h2 className="mb-2 text-destaque font-semibold">Custo por talhão</h2>
           <Card>
             <CardContent className="overflow-x-auto pt-4">
-              <table className="w-full min-w-max text-sm" aria-label="Custo por talhão">
+              <table className="w-full min-w-max text-apoio" aria-label="Custo por talhão">
                 <thead className="text-left text-texto-suave">
                   <tr>
                     <th className="py-1 pr-3 font-medium">Talhão</th>
@@ -399,7 +401,7 @@ export function PlanoSafra() {
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-xs text-texto-suave">Custo dos insumos com preço cadastrado. Mão de obra e máquinas ainda não entram.</p>
+              <p className="mt-2 text-legenda text-texto-suave">Custo dos insumos com preço cadastrado. Mão de obra e máquinas ainda não entram.</p>
             </CardContent>
           </Card>
         </>
@@ -412,9 +414,9 @@ function Resumo({ rotulo, valor, detalhe }: { rotulo: string; valor: string; det
   return (
     <Card>
       <CardContent className="pt-4">
-        <p className="text-xs text-texto-suave">{rotulo}</p>
-        <p className="text-lg font-semibold text-marca-700">{valor}</p>
-        {detalhe && <p className="text-xs text-texto-suave">{detalhe}</p>}
+        <p className="text-legenda text-texto-suave">{rotulo}</p>
+        <p className="text-destaque font-semibold text-marca-700">{valor}</p>
+        {detalhe && <p className="text-legenda text-texto-suave">{detalhe}</p>}
       </CardContent>
     </Card>
   )
@@ -450,22 +452,22 @@ function CartaoOperacao({
           <div>
             <CardTitle className="flex flex-wrap items-center gap-2">
               {op.nome}
-              {op.aplicadaEm ? <Badge variant="bom">aplicada em {dataBR(op.aplicadaEm)}</Badge> : <Badge>planejada</Badge>}
+              {op.aplicadaEm ? <StatusChip tom="resolvido">aplicada em {dataBR(op.aplicadaEm)}</StatusChip> : <StatusChip tom="neutro">planejada</StatusChip>}
               {o.receituario && <Badge variant="alerta">receituário</Badge>}
             </CardTitle>
-            <p className="text-sm text-texto-suave">
+            <p className="text-apoio text-texto-suave">
               {dataBR(op.dataSugerida)} · {nomes.join(', ')} · {o.area.toLocaleString('pt-BR')} ha{op.percentualArea !== 100 && ` (${op.percentualArea}% da área)`}
             </p>
           </div>
           <p className="text-right">
-            <span className="block text-lg font-semibold">{reais(o.custo)}</span>
-            <span className="text-xs text-texto-suave">{o.area > 0 ? `${reais(o.custo / o.area)}/ha` : ''}</span>
+            <span className="block text-destaque font-semibold">{reais(o.custo)}</span>
+            <span className="text-legenda text-texto-suave">{o.area > 0 ? `${reais(o.custo / o.area)}/ha` : ''}</span>
           </p>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-max text-sm">
+          <table className="w-full min-w-max text-apoio">
             <thead className="text-left text-texto-suave">
               <tr>
                 <th className="py-1 pr-3 font-medium">Produto</th>
@@ -484,13 +486,13 @@ function CartaoOperacao({
                   <td className="py-2 pr-3">{qtd(l.doseHa, l.produto.unidade ?? 'kg')}</td>
                   <td className="py-2 pr-3">{qtd(l.quantidade, l.produto.unidade ?? 'kg')}</td>
                   <td className="py-2 pr-3">{reais(l.custoHa)}</td>
-                  <td className="py-2">{l.custo === null ? <Badge variant="alerta">sem preço</Badge> : reais(l.custo)}</td>
+                  <td className="py-2">{l.custo === null ? <StatusChip tom="espera">sem preço</StatusChip> : reais(l.custo)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <details className="text-sm">
+        <details className="text-apoio">
           <summary className="cursor-pointer font-medium text-marca-700">Ordem de mistura no tanque</summary>
           <OrdemMistura resumo={o} />
         </details>

@@ -68,7 +68,7 @@ test('filtro de produtores', async ({ page }) => {
   await page.getByLabel('Filtrar produtores').fill('maria')
   await expect(page.locator('main a[href^="/produtores/p"]')).toHaveCount(1)
   await page.getByLabel('Filtrar produtores').fill('zzz')
-  await expect(page.getByText('Nenhum produtor encontrado')).toBeVisible()
+  await expect(page.getByText('Nenhum produtor com esse filtro')).toBeVisible()
 })
 
 test('técnico edita produtor, renomeia fazenda e corrige o talhão', async ({ page }) => {

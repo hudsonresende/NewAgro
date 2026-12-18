@@ -41,12 +41,12 @@ export function Admin() {
           </Link>
         }
       />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Empresas</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
+          <CardContent className="flex flex-col gap-2 text-apoio">
             {empresas.map((e) => (
               <div key={e.id} className="flex justify-between">
                 {e.nome} <Badge>{e.tipo}</Badge>
@@ -58,7 +58,7 @@ export function Admin() {
           <CardHeader>
             <CardTitle>Usuários</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
+          <CardContent className="flex flex-col gap-2 text-apoio">
             {usuarios.map((u) => (
               <div key={u.id} className="flex justify-between gap-2">
                 {u.nome}
@@ -67,7 +67,7 @@ export function Admin() {
             ))}
           </CardContent>
         </Card>
-        <Card className="md:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Dados do protótipo</CardTitle>
             <CardDescription>O que é criado no protótipo fica guardado só neste navegador.</CardDescription>
@@ -100,7 +100,7 @@ export function Empresa() {
             <CardDescription>{p.descricao}</CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-max text-xs">
+            <table className="w-full min-w-max text-legenda">
               <thead>
                 <tr>
                   <th className="px-2 py-1 text-left">Recurso</th>
