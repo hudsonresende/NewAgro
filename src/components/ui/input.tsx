@@ -6,7 +6,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'h-10 w-full rounded-lg border border-borda bg-superficie px-3 text-sm outline-none placeholder:text-texto-suave/60 focus:border-marca-500 focus:ring-2 focus:ring-marca-100',
+        'h-11 w-full rounded-lg border border-borda bg-superficie px-3 text-sm outline-none lg:h-10 placeholder:text-texto-suave/60 focus:border-marca-500 focus:ring-2 focus:ring-marca-100',
         className,
       )}
       {...props}
@@ -103,7 +103,7 @@ export function CampoSelecao({
   return (
     <label htmlFor={id} className={cn('flex flex-col justify-end gap-1', className)}>
       <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
-      <select id={id} className="h-10 rounded-lg border border-borda bg-superficie px-2 text-sm" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+      <select id={id} className="h-11 rounded-lg border border-borda bg-superficie px-2 text-sm lg:h-10" value={valor} onChange={(e) => aoMudar(e.target.value)}>
         {opcoes.map(([v, r]) => (
           <option key={v} value={v}>
             {r}
@@ -131,7 +131,7 @@ export function CampoCalculado({ rotulo, valor, dica }: { rotulo: ReactNode; val
       <span className="text-xs font-medium text-texto-suave">
         {rotulo} {dica && <span className="font-normal">({dica})</span>}
       </span>
-      <output className="flex h-10 items-center rounded-lg border border-dashed border-borda bg-fundo px-3 text-sm font-medium">{valor}</output>
+      <output className="flex h-11 items-center rounded-lg border border-dashed lg:h-10 border-borda bg-fundo px-3 text-sm font-medium">{valor}</output>
     </div>
   )
 }

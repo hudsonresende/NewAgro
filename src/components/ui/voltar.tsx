@@ -1,32 +1,19 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useBlocker } from 'react-router'
+import { useTelaGrande } from '@/lib/telaGrande'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from './button'
 
 /** Destino do botão voltar: um caminho, ou um para o celular e outro para o PC (telas que no celular ficam dentro de "Mais"). */
 export type DestinoVoltar = string | { celular: string; pc: string }
 
-/** true quando a tela tem largura de PC (mesmo corte do menu lateral, md = 768 px). */
-export function useLarguraPc() {
-  const consulta = '(min-width: 768px)'
-  const [pc, setPc] = useState(() => globalThis.matchMedia?.(consulta).matches ?? true)
-  useEffect(() => {
-    const m = globalThis.matchMedia?.(consulta)
-    if (!m) return
-    const mudou = () => setPc(m.matches)
-    m.addEventListener('change', mudou)
-    return () => m.removeEventListener('change', mudou)
-  }, [])
-  return pc
-}
-
 /**
  * Botão "Voltar" das telas: sobe um nível na jornada (ex.: talhão → produtor), sempre para o mesmo lugar,
  * mesmo quando a tela foi aberta por um link. Se a tela tiver alterações não salvas, quem segura é o useAvisoAoSair.
  */
 export function BotaoVoltar({ para, rotulo = 'Voltar', className }: { para: DestinoVoltar; rotulo?: string; className?: string }) {
-  const pc = useLarguraPc()
+  const pc = useTelaGrande()
   const destino = typeof para === 'string' ? para : pc ? para.pc : para.celular
   return (
     <Link to={destino} className={cn(buttonVariants({ variant: 'fantasma', tamanho: 'sm' }), '-ml-3', className)}>

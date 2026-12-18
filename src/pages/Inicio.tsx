@@ -67,7 +67,7 @@ export function Inicio() {
         <Numero rotulo="Pendências" valor={dados ? dados.semAnalise.length + dados.naoEnviadas.length : undefined} destaque />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

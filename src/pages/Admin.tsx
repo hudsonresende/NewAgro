@@ -41,7 +41,7 @@ export function Admin() {
           </Link>
         }
       />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Empresas</CardTitle>
@@ -67,7 +67,7 @@ export function Admin() {
             ))}
           </CardContent>
         </Card>
-        <Card className="md:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Dados do protótipo</CardTitle>
             <CardDescription>O que é criado no protótipo fica guardado só neste navegador.</CardDescription>

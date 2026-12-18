@@ -70,7 +70,7 @@ export function ResumoInterpretacao({ itens }: { itens: Interpretacao[] }) {
       <h3 className="mb-1 font-medium">Interpretação do solo (0–20 cm)</h3>
       <ul className="flex flex-col gap-2 text-sm">
         {itens.map((it) => (
-          <li key={it.variavel} className="grid grid-cols-[7.5rem_1fr] items-start gap-2 md:grid-cols-[11rem_1fr]">
+          <li key={it.variavel} className="grid grid-cols-[7.5rem_1fr] items-start gap-2 lg:grid-cols-[11rem_1fr]">
             <span>{it.nome}</span>
             <span className="flex flex-wrap items-center gap-1.5">
               {it.faixas.length === 0 ? (

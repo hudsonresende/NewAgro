@@ -72,15 +72,15 @@ function FormConvite() {
         <CardTitle>Convidar pessoa</CardTitle>
         <CardDescription>No protótipo a pessoa já entra na equipe. No sistema real, ela recebe o convite por e-mail.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 md:grid-cols-[1fr_1fr_auto_auto] md:items-start">
+      <CardContent className="grid gap-3 lg:grid-cols-[1fr_1fr_auto_auto] lg:items-start">
         <CampoTexto rotulo="Nome" valor={c.nome} aoMudar={(v) => setC({ ...c, nome: v })} erro={erros.nome} />
         <CampoTexto rotulo="E-mail" valor={c.email} aoMudar={(v) => setC({ ...c, email: v })} erro={erros.email} inputMode="email" />
         <CampoSelecao rotulo="Papel" valor={c.papelId} opcoes={OPCOES_PAPEL} aoMudar={(v) => setC({ ...c, papelId: v })} />
-        <Button className="md:mt-5" onClick={convidar}>
+        <Button className="lg:mt-5" onClick={convidar}>
           <UserPlus /> Convidar
         </Button>
         {ok && (
-          <p role="status" className="text-sm text-marca-700 md:col-span-4">
+          <p role="status" className="text-sm text-marca-700 lg:col-span-4">
             {ok}
           </p>
         )}

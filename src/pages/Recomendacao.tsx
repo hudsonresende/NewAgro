@@ -76,7 +76,7 @@ export function Recomendacao() {
 
       {/* Só o que muda a dose; os produtos ficam recolhidos abaixo do resultado (no celular, o resultado aparece sem rolar) */}
       <Card className="mb-4">
-        <CardContent className="grid grid-cols-2 gap-3 pt-4 md:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-3 pt-4 lg:grid-cols-4">
           <CamposParametros
             metodo={metodo}
             metodos={metodos}
@@ -172,7 +172,7 @@ export function Recomendacao() {
       )}
 
       {/* Cada item: de onde sai */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {resultado.itens.map((i) => (
           <CartaoItem key={i.id} item={i} />
         ))}
@@ -180,7 +180,7 @@ export function Recomendacao() {
 
       {pode('criar', 'recomendacao', alvo) && (
         <BarraAcoes info="Ajuste os parâmetros acima; o relatório usa os valores da tela.">
-          <Button tamanho="lg" onClick={gerarRelatorio}>
+          <Button tamanho="lg" data-salvar onClick={gerarRelatorio}>
             <FileText /> Gerar relatório do produtor
           </Button>
         </BarraAcoes>

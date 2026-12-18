@@ -248,7 +248,7 @@ function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { 
           <CardTitle>{novo ? 'Dados do produto' : 'Cadastro'}</CardTitle>
         </CardHeader>
         <CardContent>
-          <fieldset disabled={!editavel} className="grid grid-cols-2 gap-3 md:grid-cols-6">
+          <fieldset disabled={!editavel} className="grid grid-cols-2 gap-3 lg:grid-cols-6">
             <CampoTexto className="col-span-2" rotulo="Nome" valor={f.nome} aoMudar={(v) => muda({ nome: v })} />
             <CampoSelecao
               rotulo="Tipo"
@@ -294,7 +294,7 @@ function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { 
       </Card>
       {editavel && (
         <BarraAcoes aviso={salvo ? <span className="text-marca-700">Produto salvo.</span> : undefined}>
-          <Button tamanho="lg" onClick={salvar}>
+          <Button tamanho="lg" onClick={salvar} data-salvar disabled={!novo && !mudou(f, gravado)}>
             {novo ? (
               <>
                 <Plus /> Adicionar produto

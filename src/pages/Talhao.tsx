@@ -57,7 +57,7 @@ export function Talhao() {
       />
 
       <Card className="mb-4">
-        <CardContent className="grid grid-cols-2 gap-3 pt-4 text-sm md:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-3 pt-4 text-sm lg:grid-cols-4">
           <Dado rotulo="Área" valor={`${talhao.areaHa.toLocaleString('pt-BR')} ha`} />
           <Dado rotulo="Espaçamento" valor={plantas === null ? 'não informado' : `${talhao.espacamentoEntreLinhasM} × ${talhao.espacamentoEntrePlantasM} m`} />
           <Dado rotulo="Plantas (estimado)" valor={plantas?.toLocaleString('pt-BR') ?? '–'} />

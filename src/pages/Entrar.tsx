@@ -31,8 +31,8 @@ export function Entrar() {
   }
 
   return (
-    <main className="flex min-h-full items-start justify-center bg-fundo p-4 md:items-center md:p-8">
-      <form onSubmit={enviar} className="w-full max-w-md rounded-cartao border border-borda bg-superficie p-5 shadow-sm md:p-6">
+    <main className="flex min-h-full items-start justify-center bg-fundo p-4 lg:items-center lg:p-8">
+      <form onSubmit={enviar} className="w-full max-w-md rounded-cartao border border-borda bg-superficie p-5 shadow-sm lg:p-6">
         <div className="mb-4 flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-9" />
           <span className="text-xl font-semibold text-marca-700">NewAgro</span>

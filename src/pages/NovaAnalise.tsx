@@ -110,7 +110,7 @@ export function NovaAnalise() {
         <Camada titulo="Camada 20–40 cm" modelo={modelo} digitado={d2} interno={c2} aoMudar={setD2} />
       </div>
       <BarraAcoes info="Os índices são recalculados a cada valor digitado.">
-        <Button tamanho="lg" onClick={salvar}>
+        <Button tamanho="lg" data-salvar onClick={salvar}>
           Salvar e ver recomendação
         </Button>
       </BarraAcoes>

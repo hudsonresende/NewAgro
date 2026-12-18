@@ -164,10 +164,10 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
           <CardHeader>
             <CardTitle>Identificação</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-2">
+          <CardContent className="grid gap-3 lg:grid-cols-2">
             <CampoTexto rotulo="Nome do método" valor={m.nome} aoMudar={(v) => altera((c) => (c.nome = v))} />
             <CampoTexto rotulo="Região" valor={m.regiao} aoMudar={(v) => altera((c) => (c.regiao = v))} />
-            <CampoTexto className="md:col-span-2" rotulo="Fonte dos números" valor={m.fonte} aoMudar={(v) => altera((c) => (c.fonte = v))} />
+            <CampoTexto className="lg:col-span-2" rotulo="Fonte dos números" valor={m.fonte} aoMudar={(v) => altera((c) => (c.fonte = v))} />
           </CardContent>
         </Card>
 
@@ -185,7 +185,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
                 aoMudar={(v) => altera((c) => (c.calagem.v2PorCTC = v ? [{ ctcMin: null, ctcMax: null, v2: c.calagem.v2 }] : undefined))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {!m.calagem.v2PorCTC?.length && <CampoNumerico rotulo="V% alvo" unidade="%" valor={m.calagem.v2} aoMudar={(v) => altera((c) => (c.calagem.v2 = v ?? 0))} />}
               {m.calagem.usaModoAplicacao !== false && (
                 <>
@@ -234,7 +234,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
               </section>
             )}
             {m.gessagem ? (
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <CampoNumerico rotulo="Gesso se Ca ≤" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.caMax} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.caMax = v ?? 0))} />
                 <CampoNumerico rotulo="ou Al ≥" unidade="cmolc/dm³" valor={m.gessagem.gatilhos.alMin} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.alMin = v ?? 0))} />
                 <CampoNumerico rotulo="ou m ≥" unidade="%" valor={m.gessagem.gatilhos.mMin} aoMudar={(v) => altera((c) => (c.gessagem!.gatilhos.mMin = v ?? 0))} />
@@ -251,7 +251,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
             <CardHeader>
               <CardTitle>Parcelamento de N e K</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-3">
+            <CardContent className="grid gap-3 lg:grid-cols-3">
               <CampoTexto
                 rotulo="Percentual de cada parcela (separe por vírgula)"
                 valor={parcelasTexto}
@@ -301,7 +301,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
         )}
       </div>
       <BarraAcoes info="As recomendações já geradas guardam a versão antiga." aviso={salvo ? <span className="text-marca-700">Método salvo.</span> : undefined}>
-        <Button tamanho="lg" onClick={salvar}>
+        <Button tamanho="lg" onClick={salvar} data-salvar disabled={!(mudou(m, gravado.m) || parcelasTexto !== gravado.parcelasTexto)}>
           Salvar método
         </Button>
       </BarraAcoes>
@@ -333,7 +333,7 @@ function TabelaEditavel({ tabela, aoMudar }: { tabela: TabelaDuasEntradas; aoMud
                     rotulo={<span className="sr-only">{`${tabela.titulo}, ${f.rotulo} × ${tabela.colunas.faixas[j].rotulo}`}</span>}
                     valor={v}
                     aoMudar={(n) => aoMudar(i, j, n)}
-                    className="w-20 [&_input]:h-8 [&_input]:text-center"
+                    className="w-20 [&_input]:h-11 lg:[&_input]:h-8 [&_input]:text-center"
                     placeholder="?"
                   />
                 </td>

@@ -161,7 +161,7 @@ export function LaudoPropriedade() {
       </div>
       {pode('criar', 'talhao', alvo) && <TalhaoRapido fazendaId={fazenda.id} aoCriar={() => setVersao((v) => v + 1)} />}
       <BarraAcoes info={`${preenchidos.length} de ${talhoes.length} amostras preenchidas. Talhão sem valores fica de fora.`} aviso={erro || undefined}>
-        <Button tamanho="lg" onClick={salvar}>
+        <Button tamanho="lg" data-salvar onClick={salvar}>
           <Save /> Salvar laudo e ver recomendação
         </Button>
       </BarraAcoes>
@@ -346,7 +346,7 @@ export function RecomendacaoPropriedade() {
       </div>
 
       <Card className="mb-4">
-        <CardContent className="grid grid-cols-2 gap-3 pt-4 md:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-3 pt-4 lg:grid-cols-4">
           <CamposParametros {...camposComuns} parte="principais" ocultarProducao={modo === 'talhao'} />
         </CardContent>
       </Card>
@@ -379,7 +379,7 @@ export function RecomendacaoPropriedade() {
           {linhas.map((l) => (
             <details key={l.talhao.id} className="rounded-xl border border-borda bg-superficie">
               <summary className="cursor-pointer px-4 py-3 text-sm font-medium">De onde sai cada número · {l.talhao.nome}</summary>
-              <div className="grid gap-3 px-4 pb-4 md:grid-cols-2">
+              <div className="grid gap-3 px-4 pb-4 lg:grid-cols-2">
                 {l.resultado.itens.map((i) => (
                   <CartaoItem key={i.id} item={i} />
                 ))}
@@ -389,7 +389,7 @@ export function RecomendacaoPropriedade() {
         </div>
       ) : (
         media && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             {media.resultado.itens.map((i) => (
               <CartaoItem key={i.id} item={i} />
             ))}
@@ -399,7 +399,7 @@ export function RecomendacaoPropriedade() {
 
       {pode('criar', 'recomendacao', alvo) && modo === 'talhao' && (
         <BarraAcoes info="Grava a recomendação de cada talhão e abre o relatório da fazenda para enviar ao produtor.">
-          <Button tamanho="lg" onClick={() => salvar(linhas)}>
+          <Button tamanho="lg" data-salvar onClick={() => salvar(linhas)}>
             <FileText /> Gerar relatório da fazenda
           </Button>
         </BarraAcoes>
@@ -408,6 +408,7 @@ export function RecomendacaoPropriedade() {
         <BarraAcoes info="Grava a dose média em cada talhão e abre o relatório da fazenda.">
           <Button
             tamanho="lg"
+            data-salvar
             onClick={() =>
               salvar(
                 media.porTalhao.map((p) => ({

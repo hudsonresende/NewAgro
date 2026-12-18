@@ -197,7 +197,8 @@ function FormTalhao({
         </CardContent>
       </Card>
       <BarraAcoes aviso={Object.keys(erros).length ? <span className="text-classe-muito-baixo">Corrija os campos marcados.</span> : undefined}>
-        <Button tamanho="lg" onClick={salvar}>
+        {/* Edição: o Salvar só acende quando algo mudou. Talhão novo nasce aceso. */}
+        <Button tamanho="lg" onClick={salvar} data-salvar disabled={titulo !== 'Novo talhão' && !mudou(f, inicial)}>
           Salvar talhão
         </Button>
       </BarraAcoes>

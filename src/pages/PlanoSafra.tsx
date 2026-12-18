@@ -180,7 +180,7 @@ export function PlanoSafra() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Resumo do plano">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do plano">
         <Resumo rotulo="Custo da safra" valor={reais(resumo.custoTotal)} />
         <Resumo rotulo="Custo por hectare" valor={resumo.custoHa === null ? '–' : `${reais(resumo.custoHa)}/ha`} detalhe={`${formatarNumero(resumo.areaPlano, 2)} ha no plano`} />
         <Resumo rotulo="Operações aplicadas" valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`} detalhe={`${reais(resumo.custoAplicado)} já aplicados`} />
@@ -224,7 +224,7 @@ export function PlanoSafra() {
             <CardTitle>{rascunho.id ? 'Editar operação' : 'Nova operação'}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <CampoTexto className="col-span-2" rotulo="Operação" list="sugestoes-operacao" valor={rascunho.nome} aoMudar={(v) => setRascunho({ ...rascunho, nome: v })} />
               <datalist id="sugestoes-operacao">
                 {SUGESTOES_OPERACAO.map((s) => (

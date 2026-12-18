@@ -144,7 +144,7 @@ export function ConverterEmProduto(props: Omit<Parameters<typeof CamposParametro
         <span className="font-medium">Converter em produto</span>
         <span className="block text-texto-suave">{escolhidos.length ? escolhidos.join(' · ') : 'Nenhum produto escolhido: só a dose do nutriente'}</span>
       </summary>
-      <div className="grid grid-cols-2 gap-3 px-4 pb-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 px-4 pb-4 lg:grid-cols-4">
         <CamposParametros {...props} parte="produtos" />
       </div>
     </details>

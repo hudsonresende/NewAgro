@@ -40,4 +40,44 @@
   body {
     @apply bg-fundo text-texto font-sans antialiased;
   }
+
+  /*
+   * TOQUE DE APLICATIVO, NÃO DE SITE (mesmas regras do UaiTreino, plano-cara-de-app).
+   * - Sem o retângulo cinza (iPhone) ou a tinta azulada (Android) ao tocar: cada botão já tem o seu hover/active.
+   * - Toque duplo não amplia nem espera 300 ms.
+   */
+  html {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Segurar o dedo num controle não seleciona texto nem abre "Copiar". O texto do conteúdo continua selecionável. */
+  button, a, [role="button"], [role="tab"], nav, label {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Campo sempre aceita seleção: no iPhone, campo que herda user-select: none (dentro de label) não aceita digitação. */
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* A página não estica no celular: arrastar além do fim não puxa a barra inferior nem recarrega no Android. */
+  @media (pointer: coarse) {
+    html, body { overscroll-behavior-y: none; }
+  }
+}
+
+/*
+ * CAMPO COM 16 PX OU MAIS NO CELULAR. Abaixo disso o iPhone amplia a tela ao tocar no campo e ela fica ampliada.
+ * Fica fora de @layer de propósito: CSS sem camada vence as classes utilitárias (o text-sm dos campos),
+ * então vale para qualquer campo, inclusive os escritos direto nas telas. No PC (mouse) o campo segue com 14 px.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }

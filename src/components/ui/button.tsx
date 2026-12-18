@@ -13,10 +13,11 @@ export const buttonVariants = cva(
         perigo: 'bg-classe-muito-baixo text-white hover:opacity-90',
       },
       tamanho: {
-        sm: 'h-8 px-3 text-sm',
-        md: 'h-10 px-4 text-sm',
+        // Celular: alvo de toque de 44 px no mínimo (regra do UaiTreino). PC (lg): tamanhos compactos para mouse.
+        sm: 'h-11 px-3 text-sm lg:h-8',
+        md: 'h-11 px-4 text-sm lg:h-10',
         lg: 'h-12 px-5 text-base',
-        icone: 'size-10',
+        icone: 'size-11 lg:size-10',
       },
     },
     defaultVariants: { variant: 'primario', tamanho: 'md' },

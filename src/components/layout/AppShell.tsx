@@ -1,9 +1,11 @@
 import { FlaskConical, Home, LogOut, Menu, Package, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { useEffect, useState, type ComponentType } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
 import { cn } from '@/lib/utils'
-import { LugarBarraAcoes } from './BarraAcoes'
+import { botaoDeSalvar, ehAtalhoDeSalvar } from '@/lib/salvarPeloTeclado'
+import { CLASSE_DA_LARGURA, larguraDaTela } from '@/lib/larguraDaTela'
+import { LarguraDaBarra, LugarBarraAcoes } from './BarraAcoes'
 
 interface ItemMenu {
   para: string
@@ -32,11 +34,26 @@ export function AppShell() {
   const { usuario, empresa, empresasDoUsuario, trocarUsuario, trocarEmpresa, usuarios } = useSessao()
   const visiveis = useItensMenu()
   const [lugarBarra, setLugarBarra] = useState<HTMLElement | null>(null)
+  // Largura do conteúdo pelo tipo de tela (leitura, larga, cheia); a barra de ações acompanha.
+  const largura = CLASSE_DA_LARGURA[larguraDaTela(useLocation().pathname)]
+
+  // Ctrl/⌘ + Enter (ou S) aperta o botão marcado com data-salvar (ver lib/salvarPeloTeclado).
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (!ehAtalhoDeSalvar(e)) return
+      const botao = botaoDeSalvar()
+      if (!botao) return
+      e.preventDefault()
+      botao.click()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [])
 
   return (
     <div className="flex h-full">
       {/* Menu lateral (PC) */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-borda bg-superficie md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-borda bg-superficie lg:flex">
         <div className="flex items-center gap-2 px-5 py-4">
           <img src="/favicon.svg" alt="" className="size-8" />
           <span className="text-lg font-semibold text-marca-700">NewAgro</span>
@@ -67,7 +84,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topo (celular) */}
-        <header className="flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-3 md:hidden">
+        <header className="flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-3 lg:hidden">
           <div className="flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="size-7" />
             <span className="font-semibold text-marca-700">NewAgro</span>
@@ -86,10 +103,12 @@ export function AppShell() {
           </select>
         </header>
 
-        <main className="flex flex-1 flex-col overflow-y-auto">
-          <div className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
+        <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div data-largura-tela className={cn('mx-auto w-full flex-1 p-4 lg:p-8', largura)}>
             <LugarBarraAcoes value={lugarBarra}>
-              <Outlet />
+              <LarguraDaBarra value={largura}>
+                <Outlet />
+              </LarguraDaBarra>
             </LugarBarraAcoes>
           </div>
         </main>
@@ -98,7 +117,7 @@ export function AppShell() {
         <div ref={setLugarBarra} className="shrink-0 empty:hidden" />
 
         {/* Barra inferior (celular) */}
-        <nav className="flex shrink-0 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav className="flex shrink-0 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] lg:hidden">
           {visiveis
             .filter((i) => i.mobile)
             .map((i) => (

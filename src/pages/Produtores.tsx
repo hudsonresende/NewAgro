@@ -129,7 +129,7 @@ function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }
       {dialogo}
       <PageHeader titulo={titulo} voltar={novo ? '/produtores' : `/produtores/${inicial.id}`} />
       <Card>
-        <CardContent className="grid gap-3 pt-4 md:grid-cols-2">
+        <CardContent className="grid gap-3 pt-4 lg:grid-cols-2">
           <CampoTexto rotulo="Nome" valor={f.nome} aoMudar={(v) => setF({ ...f, nome: v })} erro={erros.nome} autoFocus />
           <CampoTexto rotulo="Telefone (WhatsApp)" valor={f.telefone} aoMudar={(v) => setF({ ...f, telefone: v })} inputMode="tel" />
           <CampoTexto rotulo="Município" valor={f.municipio} aoMudar={(v) => setF({ ...f, municipio: v })} erro={erros.municipio} />
@@ -145,7 +145,8 @@ function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }
         </CardContent>
       </Card>
       <BarraAcoes>
-        <Button tamanho="lg" onClick={salvar}>
+        {/* Edição: o Salvar só acende quando algo mudou (padrão do UaiTreino). Cadastro novo nasce aceso. */}
+        <Button tamanho="lg" onClick={salvar} data-salvar disabled={!novo && !mudou(f, original)}>
           Salvar produtor
         </Button>
       </BarraAcoes>
@@ -205,9 +206,9 @@ export function ProdutorDetalhe() {
         {fazendas.map((f) => (
           <Card key={f.id}>
             <CardHeader>
-              <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                 <NomeFazenda fazenda={f} alvo={alvo} aoSalvar={() => setVersao((v) => v + 1)} />
-                <div className="flex flex-wrap gap-2 md:justify-end">
+                <div className="flex flex-wrap gap-2 lg:justify-end">
                   <Permitido acao="criar" recurso="analise" alvo={alvo}>
                     <Link to={`/fazendas/${f.id}/laudo`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
                       <FlaskConical /> Laudo da fazenda
@@ -317,7 +318,7 @@ function NomeFazenda({ fazenda, alvo, aoSalvar }: { fazenda: Fazenda; alvo: { em
         void salvar()
       }}
     >
-      <Input aria-label="Nome da fazenda" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus className="h-9" />
+      <Input aria-label="Nome da fazenda" value={nome} onChange={(e) => setNome(e.target.value)} autoFocus className="h-11 lg:h-9" />
       <Button type="submit" variant="secundario" tamanho="sm" aria-label="Salvar nome da fazenda">
         <Check className="size-4" />
       </Button>
