@@ -1,18 +1,46 @@
-import { Navigate } from 'react-router'
+import { RotateCcw, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { Link, Navigate } from 'react-router'
 import { useSessao } from '@/auth/sessao'
 import { PAPEIS_PADRAO, ACOES, RECURSOS } from '@/auth/permissions'
 import { Badge } from '@/components/ui/badge'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
-import { empresas } from '@/data/mock'
+import { DialogoConfirmar } from '@/components/ui/voltar'
+import { empresas, nomeBase } from '@/data/mock'
+import { recomecarDoZero } from '@/data/repositorio'
 
 /** Área administrativa da plataforma (Hudson e Salmo). */
 export function Admin() {
   const { usuario, usuarios } = useSessao()
+  const [confirmar, setConfirmar] = useState(false)
   if (!usuario.adminPlataforma) return <Navigate to="/" replace />
   return (
     <>
-      <PageHeader titulo="Plataforma" descricao="Empresas, usuários e métodos oficiais." />
+      {confirmar && (
+        <DialogoConfirmar
+          titulo="Recomeçar do zero?"
+          texto={`Apaga tudo o que foi criado ou alterado neste navegador (produtores, laudos, recomendações, plano, produtos) e volta para a base inicial${nomeBase === 'salmo' ? ' com o caso das planilhas do Salmo' : ''}. Não dá para desfazer.`}
+          confirmar="Apagar e recomeçar"
+          cancelar="Manter os dados"
+          aoConfirmar={() => {
+            recomecarDoZero()
+            window.location.assign('/')
+          }}
+          aoCancelar={() => setConfirmar(false)}
+        />
+      )}
+      <PageHeader
+        titulo="Plataforma"
+        descricao="Empresas, usuários e métodos oficiais."
+        voltar={{ celular: '/mais', pc: '/' }}
+        acoes={
+          <Link to="/empresa" className={buttonVariants({ variant: 'secundario' })}>
+            <ShieldCheck /> Papéis e permissões
+          </Link>
+        }
+      />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -39,17 +67,32 @@ export function Admin() {
             ))}
           </CardContent>
         </Card>
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle>Dados do protótipo</CardTitle>
+            <CardDescription>O que é criado no protótipo fica guardado só neste navegador.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="secundario" onClick={() => setConfirmar(true)}>
+              <RotateCcw /> Recomeçar do zero
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </>
   )
 }
 
-/** Papéis e permissões da empresa (só leitura no protótipo). */
+/**
+ * Papéis e permissões da empresa (só leitura no protótipo).
+ * Fora do menu por enquanto (Hudson vai decidir se mostra aos usuários): só o admin da plataforma abre, pela tela Plataforma.
+ */
 export function Empresa() {
-  const { empresa } = useSessao()
+  const { empresa, usuario } = useSessao()
+  if (!usuario.adminPlataforma) return <Navigate to="/" replace />
   return (
     <>
-      <PageHeader titulo={empresa.nome} descricao="Papéis e permissões" />
+      <PageHeader titulo={empresa.nome} descricao="Papéis e permissões" voltar="/admin" />
       {PAPEIS_PADRAO.map((p) => (
         <Card key={p.id} className="mb-4">
           <CardHeader>

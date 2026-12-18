@@ -4,7 +4,7 @@
  * foi feita fora do repositório, para não publicar dados do produtor.
  */
 import { describe, expect, it } from 'vitest'
-import { talhoes as mockTalhoes } from '@/data/mock'
+import { talhoes as mockTalhoes } from '@/data/bases/testes'
 import type { EntradaEstoque, OperacaoPlano, Produto, Talhao } from '@/domain/types'
 import { exigeReceituario, grupoMistura, resumirOperacao, resumirPlano, validarOperacao } from './planoSafra'
 
@@ -70,6 +70,7 @@ describe('plano da safra', () => {
     expect(r.operacoes.map((o) => o.custo)).toEqual([2834, 1090, 3600])
     expect(r.custoTotal).toBe(7524)
   })
+  it('custo já aplicado: só a 1ª operação (aplicada em 05/08) = 2.834', () => expect(r.custoAplicado).toBe(2834))
   it('R$/ha da safra = 7.524 ÷ 36 = 209', () => {
     expect(r.areaPlano).toBe(36)
     expect(r.custoHa).toBe(209)

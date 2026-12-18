@@ -1,4 +1,4 @@
-import { Building2, FlaskConical, Home, Menu, Package, Palette, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { FlaskConical, Home, Menu, Package, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
@@ -22,9 +22,7 @@ export function useItensMenu(): ItemMenu[] {
     { para: '/metodos', rotulo: 'Métodos', icone: FlaskConical, visivel: pode('ver', 'metodo'), mobile: true },
     { para: '/produtos', rotulo: 'Produtos', icone: Package, visivel: pode('ver', 'produto'), mobile: false },
     { para: '/equipe', rotulo: 'Equipe', icone: UserCog, visivel: pode('ver', 'usuario'), mobile: false },
-    { para: '/empresa', rotulo: 'Empresa', icone: Building2, visivel: pode('editar', 'empresa'), mobile: false },
     { para: '/admin', rotulo: 'Plataforma', icone: ShieldCheck, visivel: usuario.adminPlataforma, mobile: false },
-    { para: '/design', rotulo: 'Componentes', icone: Palette, visivel: true, mobile: false },
   ]
   return itens.filter((i) => i.visivel)
 }

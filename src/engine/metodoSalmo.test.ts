@@ -3,7 +3,7 @@
  * Laudos digitados como estão no papel (mmolc/dm³, P resina) e convertidos pelo modelo SP/IAC.
  */
 import { describe, expect, it } from 'vitest'
-import { talhoes } from '@/data/mock'
+import { talhoes } from '@/data/bases/testes'
 import { modeloLaudo, paraInterno, type Digitado } from '@/domain/laudo'
 import type { AnaliseSolo, Talhao } from '@/domain/types'
 import { metodoSalmo } from './metodos/salmo'

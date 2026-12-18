@@ -3,7 +3,7 @@
  * No sistema real, isso vem da autenticação; a interface (useSessao/usePode) continua a mesma.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
-import { empresas } from '@/data/mock'
+import { empresas, usuarioPadraoId } from '@/data/mock'
 import { usuariosAtuais } from '@/data/repositorio'
 import type { Empresa, Id, Usuario } from '@/domain/types'
 import { PAPEIS_PADRAO, pode, type Acao, type AlvoAcesso, type ContextoAcesso, type Recurso } from './permissions'
@@ -24,7 +24,7 @@ interface Sessao {
 const SessaoContext = createContext<Sessao | null>(null)
 
 export function SessaoProvider({ children }: { children: ReactNode }) {
-  const [usuarioId, setUsuarioId] = useState<Id>('u-tec1')
+  const [usuarioId, setUsuarioId] = useState<Id>(usuarioPadraoId)
   const [empresaId, setEmpresaId] = useState<Id>('e1')
   const [usuarios, setUsuarios] = useState(() => usuariosAtuais())
 

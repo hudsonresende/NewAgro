@@ -37,10 +37,12 @@ async function novoTalhao(page: Page, nome: string, fase?: string) {
 async function cadastrarProdutosDeTeste(page: Page) {
   await page.goto('/produtos')
   await entrarComo(page, 'Admin da plataforma')
+  await page.getByRole('link', { name: 'Novo produto' }).click()
   await page.getByLabel('Nome').fill('Fonte de B teste')
   await page.getByLabel(/^B \(/).fill('10')
   await page.getByRole('button', { name: 'Adicionar produto' }).click()
   await expect(page.getByText('10% B', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Novo produto' }).click()
   await page.getByLabel('Nome').fill('Fonte de P teste')
   await page.getByLabel(/^P₂O₅/).fill('20')
   await page.getByRole('button', { name: 'Adicionar produto' }).click()

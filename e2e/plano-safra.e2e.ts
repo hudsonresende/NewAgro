@@ -12,6 +12,7 @@ async function foto(page: Page, nome: string, isMobile: boolean) {
 }
 
 async function cadastrarInsumo(page: Page, nome: string, classe: string, dose: string, preco: string, extra: { ia?: string; form?: string } = {}) {
+  await page.getByRole('link', { name: 'Novo produto' }).click()
   await page.getByLabel('Tipo').selectOption({ label: 'Insumo (defensivo, foliar, adjuvante…)' })
   await page.getByLabel('Nome').fill(nome)
   await page.getByLabel('Classe').selectOption(classe)
@@ -149,5 +150,11 @@ test('plano da safra: operações, estoque, custos e plano para o produtor', asy
   // Excluir operação
   await page.getByRole('link', { name: 'Voltar' }).click()
   await page.getByRole('button', { name: 'Excluir Pós colheita' }).last().click()
+  // pede confirmação; "Manter" não apaga
+  const confirmar = page.getByRole('alertdialog', { name: 'Excluir a operação "Pós colheita"?' })
+  await confirmar.getByRole('button', { name: 'Manter' }).click()
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Excluir Pós colheita' }).last().click()
+  await confirmar.getByRole('button', { name: 'Excluir operação' }).click()
   await expect(page.getByRole('article')).toHaveCount(1)
 })

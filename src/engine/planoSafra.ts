@@ -122,6 +122,8 @@ export interface LinhaEstoque {
 export interface ResumoPlano {
   operacoes: ResumoOperacao[]
   custoTotal: number
+  /** Custo das operações já aplicadas (o "realizado"; na planilha, a aba "Planejamento agronômico"). */
+  custoAplicado: number
   /** Área dos talhões que aparecem no plano (cada talhão conta uma vez). */
   areaPlano: number
   custoHa: number | null
@@ -176,6 +178,7 @@ export function resumirPlano(operacoes: OperacaoPlano[], talhoes: Talhao[], prod
   return {
     operacoes: ops,
     custoTotal,
+    custoAplicado: arred(ops.filter((o) => o.operacao.aplicadaEm).reduce((s, o) => s + o.custoBruto, 0)),
     areaPlano,
     custoHa: areaPlano > 0 ? arred(custoTotal / areaPlano) : null,
     porTalhao,

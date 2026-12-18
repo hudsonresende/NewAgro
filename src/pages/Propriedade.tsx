@@ -17,6 +17,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { DialogoConfirmar, mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { CAMADA_VAZIA, MODELOS_LAUDO, modeloLaudo, naUnidadeDoLaudo, paraInterno, type Digitado } from '@/domain/laudo'
@@ -55,6 +56,15 @@ export function LaudoPropriedade() {
   const modelo = modeloLaudo(modeloId)
   const [digitado, setDigitado] = useState<Record<string, Digitado>>({})
   const [erro, setErro] = useState('')
+  const algumPreenchido = Object.values(digitado).some(temValor)
+  const { dialogo, liberar } = useAvisoAoSair(algumPreenchido)
+  // Trocar o modelo apaga o que foi digitado (as unidades mudam): pergunta antes.
+  const [trocaPendente, setTrocaPendente] = useState<string | null>(null)
+  function trocarModelo(id: string) {
+    setModeloId(id)
+    setDigitado({})
+    lembrarModelo(id)
+  }
 
   if (carregando) return null
   if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
@@ -81,12 +91,31 @@ export function LaudoPropriedade() {
         criadoEm: agora,
       })
     }
-    navegar(`/fazendas/${fazendaId}/recomendacao?safra=${encodeURIComponent(safra)}`)
+    liberar()
+    navegar(`/fazendas/${fazendaId}/recomendacao?safra=${encodeURIComponent(safra)}`, { replace: true })
   }
 
   return (
     <>
-      <PageHeader titulo={`Laudo da fazenda · ${fazenda.nome}`} descricao={`${produtor.nome} · uma amostra por talhão, camada 0–20 cm`} />
+      {dialogo}
+      {trocaPendente && (
+        <DialogoConfirmar
+          titulo="Trocar o modelo do laudo?"
+          texto="Os valores já digitados serão apagados, porque cada modelo usa outras unidades."
+          confirmar="Trocar e apagar"
+          cancelar="Manter o modelo"
+          aoConfirmar={() => {
+            trocarModelo(trocaPendente)
+            setTrocaPendente(null)
+          }}
+          aoCancelar={() => setTrocaPendente(null)}
+        />
+      )}
+      <PageHeader
+        titulo={`Laudo da fazenda · ${fazenda.nome}`}
+        descricao={`${produtor.nome} · uma amostra por talhão, camada 0–20 cm`}
+        voltar={`/produtores/${produtor.id}`}
+      />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <CampoTexto className="w-28" rotulo="Safra" valor={safra} aoMudar={setSafra} />
         <CampoSelecao
@@ -94,11 +123,7 @@ export function LaudoPropriedade() {
           rotulo="Modelo do laudo"
           valor={modelo.id}
           opcoes={MODELOS_LAUDO.map((m) => [m.id, m.nome] as [string, string])}
-          aoMudar={(id) => {
-            setModeloId(id)
-            setDigitado({})
-            lembrarModelo(id)
-          }}
+          aoMudar={(id) => (algumPreenchido ? setTrocaPendente(id) : trocarModelo(id))}
         />
         <CampoTexto className="min-w-48" rotulo="Laboratório (opcional)" valor={laboratorio} aoMudar={setLaboratorio} />
       </div>
@@ -233,6 +258,9 @@ export function RecomendacaoPropriedade() {
   const [metodoEscolhido, setMetodoId] = useState<string | null>(null)
   const [params, setParams] = useState<ParametrosRecomendacao>(parametrosIniciais)
   const [producoes, setProducoes] = useState<Record<string, number | null>>({})
+  // Parâmetros ou produções ajustados e ainda sem relatório gerado: pergunta antes de sair.
+  const [paramsIniciais] = useState(params)
+  const { dialogo, liberar } = useAvisoAoSair(metodoEscolhido !== null || mudou(params, paramsIniciais) || Object.keys(producoes).length > 0)
 
   const amostras = useMemo(() => amostrasDaSafra(talhoes, analises, safra), [talhoes, analises, safra])
   const metodoId = metodoEscolhido ?? (amostras[0]?.analise.extratorP === 'resina' ? 'salmo-balanco' : 'quinta-aproximacao-mg')
@@ -251,7 +279,7 @@ export function RecomendacaoPropriedade() {
   if (!metodo || amostras.length === 0)
     return (
       <>
-        <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra}`} />
+        <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra}`} voltar={`/produtores/${produtor.id}`} />
         <EmptyState titulo={`Nenhuma análise na safra ${safra}`} descricao="Lance o laudo da fazenda para calcular a recomendação." />
       </>
     )
@@ -283,6 +311,7 @@ export function RecomendacaoPropriedade() {
         criadoEm: agora,
       })
     }
+    liberar()
     navegar(`/f/${fazendaId}?safra=${encodeURIComponent(safra)}`)
   }
   const trocarModo = (m: 'talhao' | 'media') => {
@@ -294,7 +323,8 @@ export function RecomendacaoPropriedade() {
 
   return (
     <>
-      <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra} · ${metodo.nome}`} />
+      {dialogo}
+      <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra} · ${metodo.nome}`} voltar={`/produtores/${produtor.id}`} />
 
       <div role="group" aria-label="Como recomendar" className="mb-3 inline-flex rounded-lg border border-borda bg-superficie p-1 text-sm">
         {(

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import type { Usuario } from '@/domain/types'
@@ -16,6 +17,9 @@ const OPCOES_PAPEL = PAPEIS_PADRAO.map((p) => [p.id, p.nome] as [string, string]
 const nomePapel = (id: string) => PAPEIS_PADRAO.find((p) => p.id === id)?.nome ?? id
 
 /** Equipe da empresa: convidar, mudar papel, carteira do assistente e remover. */
+/** No celular, Equipe fica dentro de "Mais"; no PC, no menu lateral. */
+const VOLTAR_MAIS = { celular: '/mais', pc: '/' }
+
 export function Equipe() {
   const { empresa, usuarios } = useSessao()
   const pode = usePode()
@@ -27,7 +31,7 @@ export function Equipe() {
 
   return (
     <>
-      <PageHeader titulo="Equipe" descricao={`${empresa.nome} · ${equipe.length} pessoas`} />
+      <PageHeader titulo="Equipe" descricao={`${empresa.nome} · ${equipe.length} pessoas`} voltar={VOLTAR_MAIS} />
       <div className="flex flex-col gap-4">
         <Permitido acao="criar" recurso="usuario">
           <FormConvite />
@@ -47,6 +51,7 @@ function FormConvite() {
   const [c, setC] = useState<Convite>({ nome: '', email: '', papelId: 'tecnico' })
   const [erros, setErros] = useState<Record<string, string>>({})
   const [ok, setOk] = useState('')
+  const { dialogo } = useAvisoAoSair(c.nome.trim() !== '' || c.email.trim() !== '')
 
   async function convidar() {
     const e = validarConvite(c, usuarios, empresa.id)
@@ -62,6 +67,7 @@ function FormConvite() {
 
   return (
     <Card>
+      {dialogo}
       <CardHeader>
         <CardTitle>Convidar pessoa</CardTitle>
         <CardDescription>No protótipo a pessoa já entra na equipe. No sistema real, ela recebe o convite por e-mail.</CardDescription>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { usuarios } from '@/data/mock'
+import { usuarios } from '@/data/bases/testes'
 import { aplicarConvite, membros, mudarVinculo, removerDaEmpresa, validarConvite } from './equipe'
 
 const id = () => 'novo'

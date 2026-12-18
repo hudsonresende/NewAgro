@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { repositorio } from '@/data/repositorio'
-import { validarProdutor } from './Produtores'
+import { localDoProdutor, validarProdutor } from './Produtores'
 
 describe('validarProdutor', () => {
   it('aceita cadastro completo', () => expect(validarProdutor({ nome: 'Ana Teste', municipio: 'Cidade', uf: 'mg' })).toEqual({}))
   it('exige nome, município e UF com 2 letras', () => {
     expect(Object.keys(validarProdutor({ nome: 'An', municipio: ' ', uf: 'M1' })).sort()).toEqual(['municipio', 'nome', 'uf'])
   })
+})
+
+describe('localDoProdutor', () => {
+  it('município/UF', () => expect(localDoProdutor({ municipio: 'Cidade', uf: 'MG' })).toBe('Cidade/MG'))
+  it('sem município (base do Salmo): sem barra sobrando', () => expect(localDoProdutor({ municipio: '', uf: '' })).toBe(''))
+  it('só a UF', () => expect(localDoProdutor({ municipio: ' ', uf: 'MG' })).toBe('MG'))
 })
 
 describe('edição no repositório', () => {

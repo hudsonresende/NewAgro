@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CamposParametros, ConverterEmProduto, parametrosIniciais } from '@/components/ParametrosRecomendacao'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { gerarRecomendacao, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
@@ -32,6 +33,9 @@ export function Recomendacao() {
   const metodoId = metodoEscolhido ?? (analise?.extratorP === 'resina' ? 'salmo-balanco' : 'quinta-aproximacao-mg')
 
   const [params, setParams] = useState<ParametrosRecomendacao>(parametrosIniciais)
+  // Parâmetros ajustados e ainda sem relatório gerado: pergunta antes de sair.
+  const [paramsIniciais] = useState(params)
+  const { dialogo, liberar } = useAvisoAoSair(metodoEscolhido !== null || mudou(params, paramsIniciais))
 
   const metodo = metodos.find((m) => m.id === metodoId) ?? metodos[0]
   const resultado = useMemo(
@@ -56,13 +60,16 @@ export function Recomendacao() {
       criadoPor: usuario.id,
       criadoEm: new Date().toISOString(),
     })
+    liberar()
     navegar(`/r/${id}`)
   }
 
   return (
     <>
+      {dialogo}
       <PageHeader
         titulo={`Recomendação · ${ctx.talhao.nome}`}
+        voltar={`/talhoes/${talhaoId}`}
         descricao={`${ctx.produtor.nome} · safra ${analise.safra} · ${metodo.nome}`}
       />
 
