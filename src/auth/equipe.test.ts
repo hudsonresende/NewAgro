@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { usuarios } from '@/data/bases/testes'
-import { aplicarConvite, membros, mudarVinculo, removerDaEmpresa, validarConvite } from './equipe'
+import { produtores } from '@/data/bases/testes'
+import { aplicarConvite, membros, mudarVinculo, passarCarteira, removerDaEmpresa, validarConvite } from './equipe'
 
 const id = () => 'novo'
 
@@ -64,5 +65,24 @@ describe('remover da empresa', () => {
   })
   it('lista os membros da empresa', () => {
     expect(membros(usuarios, 'e1').map((u) => u.id)).toEqual(['u-salmo', 'u-admin', 'u-tec1', 'u-tec2', 'u-assist'])
+  })
+})
+
+describe('passar carteira', () => {
+  it('Técnico A tem 2 produtores (p1, p2) na e1: os dois vão para o Técnico B', () => {
+    const r = passarCarteira(produtores, 'u-tec1', 'u-tec2', usuarios, 'e1')
+    if ('erro' in r) throw new Error(r.erro)
+    expect(r.produtores.map((p) => [p.id, p.tecnicoId])).toEqual([
+      ['p1', 'u-tec2'],
+      ['p2', 'u-tec2'],
+    ])
+  })
+  it('não passa para a mesma pessoa, para assistente nem para quem é de outra empresa', () => {
+    expect(passarCarteira(produtores, 'u-tec1', 'u-tec1', usuarios, 'e1')).toHaveProperty('erro')
+    expect(passarCarteira(produtores, 'u-tec1', 'u-assist', usuarios, 'e1')).toEqual({ erro: 'Quem recebe a carteira precisa ser técnico ou admin da empresa.' })
+    expect(passarCarteira(produtores, 'u-tec1', 'u-coop', usuarios, 'e1')).toHaveProperty('erro')
+  })
+  it('admin da empresa (Salmo) pode receber a carteira', () => {
+    expect(passarCarteira(produtores, 'u-tec1', 'u-salmo', usuarios, 'e1')).toHaveProperty('produtores')
   })
 })

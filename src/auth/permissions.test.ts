@@ -35,9 +35,26 @@ describe('pode()', () => {
     expect(pode(ctx('leitura'), 'editar', 'plano', { empresaId: 'e1' })).toBe(false)
   })
 
-  it('ninguém acessa dado de outra empresa, exceto admin da plataforma', () => {
+  it('ninguém acessa dado de outra empresa, nem o admin da plataforma', () => {
     expect(pode(ctx('admin-empresa'), 'ver', 'produtor', { empresaId: 'e2' })).toBe(false)
-    expect(pode(ctx('leitura', true), 'ver', 'produtor', { empresaId: 'e2' })).toBe(true)
+    expect(pode(ctx('leitura', true), 'ver', 'produtor', { empresaId: 'e2' })).toBe(false)
+  })
+
+  it('admin da plataforma vale pelo papel que tem na empresa: com Leitura, só lê', () => {
+    expect(pode(ctx('leitura', true), 'ver', 'produtor', { empresaId: 'e1' })).toBe(true)
+    expect(pode(ctx('leitura', true), 'editar', 'produtor', { empresaId: 'e1' })).toBe(false)
+    const semVinculo = { ...ctx('leitura', true), usuario: { ...usuario('leitura', true), vinculos: [] } }
+    expect(pode(semVinculo, 'ver', 'produtor')).toBe(false)
+  })
+
+  it('assistente lança aplicação e corrige estoque, mas não planeja nem exclui', () => {
+    expect(pode(ctx('assistente'), 'editar', 'aplicacao', { tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('assistente'), 'editar', 'estoque', { tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('assistente'), 'editar', 'plano', { tecnicoId: 'u1' })).toBe(false)
+    expect(pode(ctx('assistente'), 'excluir', 'estoque', { tecnicoId: 'u1' })).toBe(false)
+    expect(pode(ctx('assistente'), 'editar', 'aplicacao', { tecnicoId: 'u2' })).toBe(false)
+    expect(pode(ctx('tecnico'), 'editar', 'aplicacao', { tecnicoId: 'u1' })).toBe(true)
+    expect(pode(ctx('leitura'), 'editar', 'aplicacao')).toBe(false)
   })
 
   it('assistente lança análise na carteira do técnico que atende, e só nela', () => {

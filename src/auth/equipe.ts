@@ -59,3 +59,26 @@ export function removerDaEmpresa(u: Usuario, empresaId: Id, quemRemove: Id, usua
   if (atual.papelId === 'admin-empresa' && admins(usuarios, empresaId).length === 1) return { erro: 'A empresa precisa ter pelo menos um admin.' }
   return { usuario: { ...u, vinculos: u.vinculos.filter((v) => v.empresaId !== empresaId) } }
 }
+
+/** Papéis que podem ter carteira de produtores (ser o técnico responsável). */
+export const PAPEIS_COM_CARTEIRA = ['tecnico', 'admin-empresa']
+
+/**
+ * Passa todos os produtores de um técnico para outro da mesma empresa (antes de remover alguém, férias, troca de região).
+ * Devolve erro ou os produtores alterados, a salvar.
+ */
+export function passarCarteira<P extends { empresaId: Id; tecnicoId: Id }>(
+  produtores: P[],
+  deId: Id,
+  paraId: Id,
+  usuarios: Usuario[],
+  empresaId: Id,
+): { erro: string } | { produtores: P[] } {
+  if (deId === paraId) return { erro: 'Escolha outra pessoa para receber a carteira.' }
+  const para = usuarios.find((u) => u.id === paraId)
+  const vinculo = para && papelDe(para, empresaId)
+  if (!para || !vinculo || !PAPEIS_COM_CARTEIRA.includes(vinculo.papelId)) return { erro: 'Quem recebe a carteira precisa ser técnico ou admin da empresa.' }
+  const daCarteira = produtores.filter((p) => p.empresaId === empresaId && p.tecnicoId === deId)
+  if (daCarteira.length === 0) return { erro: 'Não há produtores nessa carteira.' }
+  return { produtores: daCarteira.map((p) => ({ ...p, tecnicoId: paraId })) }
+}

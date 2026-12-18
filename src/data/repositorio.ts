@@ -4,6 +4,7 @@
  * Todos os métodos recebem a empresa atual: nenhum dado cruza empresas.
  */
 import type { AnaliseSolo, EntradaEstoque, Fazenda, Id, OperacaoPlano, Produto, Produtor, Recomendacao, Talhao, Usuario } from '@/domain/types'
+import type { LinkProdutor, TipoLink } from '@/domain/linkProdutor'
 import { motivoParaNaoExcluirAnalise, motivoParaNaoExcluirRecomendacao } from '@/domain/exclusao'
 import { METODOS_OFICIAIS } from '@/engine/metodos/quinta-aproximacao-mg'
 import type { ConfigMetodo } from '@/engine/tipos'
@@ -41,6 +42,11 @@ export interface Repositorio {
     safra: string,
   ): Promise<{ fazenda: Fazenda; produtor: Produtor; talhoes: Talhao[]; recomendacoes: Recomendacao[]; empresaNome: string; corMarca: string } | undefined>
   marcarEnviada(empresaId: Id, id: Id): Promise<void>
+  /** Link do produtor pelo código (sem empresa: quem abre não está logado). */
+  obterLink(codigo: string): Promise<LinkProdutor | undefined>
+  /** Links de um relatório ou plano, para reenviar o que ainda vale ou revogar. */
+  listarLinks(empresaId: Id, tipo: TipoLink, alvoId: Id): Promise<LinkProdutor[]>
+  salvarLink(link: LinkProdutor): Promise<LinkProdutor>
   salvarUsuario(u: Usuario): Promise<Usuario>
   listarOperacoes(empresaId: Id, produtorId: Id, safra?: string): Promise<OperacaoPlano[]>
   salvarOperacao(o: OperacaoPlano): Promise<OperacaoPlano>
@@ -71,10 +77,11 @@ interface Criados {
   usuarios: Usuario[]
   operacoes: OperacaoPlano[]
   estoque: EntradaEstoque[]
+  links: LinkProdutor[]
   /** Ids excluídos: análises e recomendações (inclusive da base inicial) e operações da base inicial. */
   excluidos: Id[]
 }
-const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [], operacoes: [], estoque: [], excluidos: [] })
+const vazio = (): Criados => ({ produtores: [], fazendas: [], talhoes: [], analises: [], produtos: [], metodos: [], recomendacoes: [], usuarios: [], operacoes: [], estoque: [], links: [], excluidos: [] })
 
 const criados: Criados = (() => {
   try {
@@ -250,6 +257,19 @@ export const repositorioMemoria: Repositorio = {
     if (motivo) throw new Error(motivo)
     criados.excluidos.push(id, ...recs.map((r) => r.id))
     persistir()
+  },
+  async obterLink(codigo) {
+    return criados.links.find((l) => l.codigo === codigo)
+  },
+  async listarLinks(empresaId, tipo, alvoId) {
+    return daEmpresa(criados.links, empresaId).filter((l) => l.tipo === tipo && l.alvoId === alvoId)
+  },
+  async salvarLink(link) {
+    const i = criados.links.findIndex((l) => l.codigo === link.codigo)
+    if (i >= 0) criados.links[i] = link
+    else criados.links.push(link)
+    persistir()
+    return link
   },
   async excluirRecomendacao(empresaId, id) {
     const r = daEmpresa(todos.recomendacoes(), empresaId).find((x) => x.id === id)

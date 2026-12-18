@@ -19,6 +19,8 @@ export const RECURSOS = [
   'produto',
   /** Plano da safra (operações, execução e custos). */
   'plano',
+  /** Lançar o que foi aplicado na lavoura (marcar a operação do plano como aplicada). */
+  'aplicacao',
   /** Estoque de insumos do produtor. */
   'estoque',
 ] as const
@@ -69,17 +71,19 @@ export const PAPEIS_PADRAO: Papel[] = [
       ...todas(['analise'], ['excluir'], 'carteira'),
       ...todas(['recomendacao'], ['ver', 'criar', 'editar', 'enviar', 'excluir'], 'carteira'),
       ...todas(['plano', 'estoque'], ['ver', 'criar', 'editar', 'excluir'], 'carteira'),
+      ...todas(['plano'], ['enviar'], 'carteira'),
+      ...todas(['aplicacao'], ['ver', 'criar', 'editar'], 'carteira'),
       ...todas(['metodo', 'produto'], ['ver'], 'empresa'),
     ],
   },
   {
     id: 'assistente',
     nome: 'Assistente',
-    descricao: 'Lança análises e cadastros; não envia recomendação.',
+    descricao: 'Lança análises, cadastros, o que foi aplicado e o estoque; não planeja nem envia recomendação.',
     permissoes: [
       ...todas(DADOS_DE_CAMPO, ['ver', 'criar', 'editar'], 'carteira'),
       ...todas(['recomendacao', 'metodo', 'produto', 'plano'], ['ver'], 'carteira'),
-      ...todas(['estoque'], ['ver', 'criar'], 'carteira'),
+      ...todas(['aplicacao', 'estoque'], ['ver', 'criar', 'editar'], 'carteira'),
     ],
   },
   {
@@ -104,12 +108,13 @@ export interface AlvoAcesso {
 }
 
 /**
- * Única função que decide acesso. Admin da plataforma pode tudo.
+ * Única função que decide acesso.
+ * Admin da plataforma NÃO tem passe livre nos dados: só vê e mexe nos dados de uma empresa onde tem vínculo,
+ * como qualquer usuário (a área da plataforma é liberada à parte, por `usuario.adminPlataforma`).
  * Escopo "carteira" só libera dados cujo tecnicoId é o do usuário, de um técnico que ele atende
  * (vinculo.carteiraDe) ou sem dono definido.
  */
 export function pode(ctx: ContextoAcesso, acao: Acao, recurso: Recurso, alvo: AlvoAcesso = {}): boolean {
-  if (ctx.usuario.adminPlataforma) return true
   if (alvo.empresaId && alvo.empresaId !== ctx.empresaId) return false
 
   const vinculo = ctx.usuario.vinculos.find((v) => v.empresaId === ctx.empresaId)

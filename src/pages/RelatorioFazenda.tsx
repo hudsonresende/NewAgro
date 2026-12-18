@@ -8,6 +8,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
+import { useLinkProdutor } from '@/data/useLinkProdutor'
+import { AvisoLink, InfoLink } from '@/components/LinkProdutor'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import { colunasDaTabela } from '@/engine/recomendacaoFazenda'
 import { totalDaFazenda } from '@/engine/totalFazenda'
@@ -25,9 +27,10 @@ export function RelatorioFazenda() {
   const safra = busca.get('safra') ?? SAFRA_ATUAL
   const pode = usePode()
   const [enviado, setEnviado] = useState(0)
+  const acesso = useLinkProdutor('fazenda', fazendaId, safra)
   const { dados, carregando } = useConsulta(() => repositorio.obterRelatorioFazendaPorLink(fazendaId, safra), [fazendaId, safra, enviado])
 
-  if (carregando) return null
+  if (carregando || acesso.carregando) return null
   if (!dados)
     return (
       <div className="p-6">
@@ -36,7 +39,9 @@ export function RelatorioFazenda() {
     )
 
   const { fazenda, produtor, talhoes, recomendacoes, empresaNome, corMarca } = dados
-  const podeEnviar = pode('enviar', 'recomendacao', { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId })
+  const alvoFaz = { empresaId: fazenda.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'recomendacao', alvoFaz) && acesso.situacao !== 'ok') return <AvisoLink situacao={acesso.situacao} />
+  const podeEnviar = pode('enviar', 'recomendacao', alvoFaz)
   const voltar = podeEnviar && (
     <Link to={`/produtores/${produtor.id}`} className={buttonVariants({ variant: 'fantasma', tamanho: 'sm' })}>
       <ArrowLeft /> Voltar
@@ -59,10 +64,11 @@ export function RelatorioFazenda() {
   const colunas = colunasDaTabela(linhas.map((l) => l.rec))
   const total = totalDaFazenda(talhoes, recomendacoes, safra)
   const todasEnviadas = recomendacoes.every((r) => r.enviadoEm)
-  const link = `${window.location.origin}/f/${fazenda.id}?safra=${encodeURIComponent(safra)}`
-  const texto = `Olá, ${produtor.nome.split(' ')[0]}! Segue a recomendação de adubação da ${fazenda.nome} (safra ${safra}), com ${linhas.length} talh${linhas.length > 1 ? 'ões' : 'ão'}. Toque para ver o que comprar, o que aplicar em cada talhão e de onde sai cada número: ${link}`
 
   async function enviar() {
+    const l = await acesso.linkParaEnviar(fazenda.empresaId)
+    const link = `${window.location.origin}/f/${fazenda.id}?safra=${encodeURIComponent(safra)}&c=${l.codigo}`
+    const texto = `Olá, ${produtor.nome.split(' ')[0]}! Segue a recomendação de adubação da ${fazenda.nome} (safra ${safra}), com ${linhas.length} talh${linhas.length > 1 ? 'ões' : 'ão'}. Toque para ver o que comprar, o que aplicar em cada talhão e de onde sai cada número: ${link}`
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
     for (const r of recomendacoes) await repositorio.marcarEnviada(r.empresaId, r.id)
     setEnviado((v) => v + 1)
@@ -74,6 +80,7 @@ export function RelatorioFazenda() {
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-2">
           {voltar}
           <span className="hidden text-xs text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
+          <InfoLink ativo={acesso.ativo} aoRevogar={acesso.revogar} />
           <Button tamanho="sm" onClick={enviar}>
             <Send /> {todasEnviadas ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'}
           </Button>

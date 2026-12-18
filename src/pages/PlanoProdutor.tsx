@@ -2,9 +2,11 @@
  * Plano da safra para o produtor (a aba "P. A. - Planejado" da planilha): o que aplicar, quando, onde
  * e quanto, sem preços. Abre fora da casca do app, pronto para imprimir ou mandar.
  */
-import { ArrowLeft, Printer, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Printer, Send, ShieldAlert } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { useSessao } from '@/auth/sessao'
+import { usePode, useSessao } from '@/auth/sessao'
+import { AvisoLink, InfoLink } from '@/components/LinkProdutor'
+import { useLinkProdutor } from '@/data/useLinkProdutor'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/page-header'
 import { usePlano } from '@/data/usePlano'
@@ -17,20 +19,45 @@ export function PlanoProdutor() {
   const [busca] = useSearchParams()
   const safra = busca.get('safra') ?? SAFRA_ATUAL
   const { empresa } = useSessao()
+  const pode = usePode()
+  const acesso = useLinkProdutor('plano', produtorId, safra)
   const { produtor, carregando, talhoes, resumo } = usePlano(produtorId, safra)
-  if (carregando) return null
+  if (carregando || acesso.carregando) return null
   if (!produtor) return <EmptyState titulo="Plano não encontrado" />
+  const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
+  const interno = pode('ver', 'plano', alvo)
+  if (!interno && acesso.situacao !== 'ok') return <AvisoLink situacao={acesso.situacao} />
+  const podeEnviar = pode('enviar', 'plano', alvo)
+
+  async function enviar() {
+    const l = await acesso.linkParaEnviar(produtor!.empresaId)
+    const link = `${window.location.origin}/plano/${produtor!.id}?safra=${encodeURIComponent(safra)}&c=${l.codigo}`
+    const texto = `Olá, ${produtor!.nome.split(' ')[0]}! Segue o plano da safra ${safra}: o que aplicar, quando e onde. ${link}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
+  }
   const receituario = resumo.operacoes.some((o) => o.receituario)
 
   return (
     <div className="min-h-full bg-fundo">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-2 print:hidden">
-        <Link to={`/produtores/${produtor.id}/plano?safra=${encodeURIComponent(safra)}`} className={buttonVariants({ variant: 'fantasma', tamanho: 'sm' })}>
-          <ArrowLeft /> Voltar
-        </Link>
-        <Button tamanho="sm" variant="secundario" onClick={() => window.print()}>
-          <Printer /> Imprimir
-        </Button>
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-borda bg-superficie px-4 py-2 print:hidden">
+        {interno ? (
+          <Link to={`/produtores/${produtor.id}/plano?safra=${encodeURIComponent(safra)}`} className={buttonVariants({ variant: 'fantasma', tamanho: 'sm' })}>
+            <ArrowLeft /> Voltar
+          </Link>
+        ) : (
+          <span />
+        )}
+        {podeEnviar && <InfoLink ativo={acesso.ativo} aoRevogar={acesso.revogar} />}
+        <div className="flex gap-2">
+          <Button tamanho="sm" variant="secundario" onClick={() => window.print()}>
+            <Printer /> Imprimir
+          </Button>
+          {podeEnviar && (
+            <Button tamanho="sm" onClick={enviar}>
+              <Send /> Enviar no WhatsApp
+            </Button>
+          )}
+        </div>
       </div>
       <header className="px-5 py-6 text-white" style={{ backgroundColor: empresa.marca.corPrimaria }}>
         <div className="mx-auto max-w-3xl">

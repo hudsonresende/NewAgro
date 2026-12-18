@@ -1,6 +1,6 @@
-import { UserMinus, UserPlus } from 'lucide-react'
+import { ArrowRightLeft, UserMinus, UserPlus } from 'lucide-react'
 import { useState } from 'react'
-import { aplicarConvite, membros, mudarVinculo, papelDe, removerDaEmpresa, validarConvite, type Convite } from '@/auth/equipe'
+import { aplicarConvite, membros, mudarVinculo, PAPEIS_COM_CARTEIRA, papelDe, passarCarteira, removerDaEmpresa, validarConvite, type Convite } from '@/auth/equipe'
 import { PAPEIS_PADRAO } from '@/auth/permissions'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
 import { Badge } from '@/components/ui/badge'
@@ -23,11 +23,22 @@ const VOLTAR_MAIS = { celular: '/mais', pc: '/' }
 export function Equipe() {
   const { empresa, usuarios } = useSessao()
   const pode = usePode()
-  const { dados: produtores = [] } = useConsulta(() => repositorio.listarProdutores(empresa.id), [empresa.id])
+  const [versao, setVersao] = useState(0)
+  const { dados: produtores = [] } = useConsulta(() => repositorio.listarProdutores(empresa.id), [empresa.id, versao])
   if (!pode('ver', 'usuario')) return <EmptyState titulo="Sem permissão para ver a equipe" />
   const equipe = membros(usuarios, empresa.id)
   const tecnicos = equipe.filter((u) => papelDe(u, empresa.id)!.papelId === 'tecnico')
+  /** Quem pode ser responsável por produtores: técnicos e admins da empresa. */
+  const comCarteira = equipe.filter((u) => PAPEIS_COM_CARTEIRA.includes(papelDe(u, empresa.id)!.papelId))
   const carteira = (u: Usuario) => produtores.filter((p) => p.tecnicoId === u.id).length
+
+  async function passar(deId: string, paraId: string): Promise<string> {
+    const r = passarCarteira(produtores, deId, paraId, usuarios, empresa.id)
+    if ('erro' in r) return r.erro
+    for (const p of r.produtores) await repositorio.salvarProdutor(p)
+    setVersao((v) => v + 1)
+    return ''
+  }
 
   return (
     <>
@@ -38,7 +49,7 @@ export function Equipe() {
         </Permitido>
         <ul className="flex flex-col gap-3" aria-label="Membros da equipe">
           {equipe.map((u) => (
-            <Membro key={u.id} u={u} tecnicos={tecnicos} produtores={carteira(u)} />
+            <Membro key={u.id} u={u} tecnicos={tecnicos} comCarteira={comCarteira} produtores={carteira(u)} aoPassar={passar} />
           ))}
         </ul>
       </div>
@@ -89,10 +100,25 @@ function FormConvite() {
   )
 }
 
-function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; produtores: number }) {
+function Membro({
+  u,
+  tecnicos,
+  comCarteira,
+  produtores,
+  aoPassar,
+}: {
+  u: Usuario
+  tecnicos: Usuario[]
+  comCarteira: Usuario[]
+  produtores: number
+  aoPassar: (deId: string, paraId: string) => Promise<string>
+}) {
   const { empresa, usuario, usuarios, recarregarUsuarios } = useSessao()
   const pode = usePode()
   const [erro, setErro] = useState('')
+  const destinos = comCarteira.filter((t) => t.id !== u.id)
+  const [destino, setDestino] = useState('')
+  const podePassar = produtores > 0 && destinos.length > 0 && pode('editar', 'usuario') && pode('editar', 'produtor')
   const v = papelDe(u, empresa.id)!
   const editavel = pode('editar', 'usuario')
 
@@ -114,7 +140,7 @@ function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; 
               </p>
               <p className="text-sm text-texto-suave">
                 {u.email}
-                {v.papelId === 'tecnico' && ` · ${produtores} produtor(es) na carteira`}
+                {(v.papelId === 'tecnico' || produtores > 0) && ` · ${produtores} produtor(es) na carteira`}
               </p>
             </div>
             <div className="flex items-end gap-2">
@@ -150,6 +176,26 @@ function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; 
                 ),
               )}
             </fieldset>
+          )}
+          {podePassar && (
+            <div className="flex flex-wrap items-end gap-2">
+              <CampoSelecao
+                rotulo={`Passar a carteira de ${u.nome} para`}
+                valor={destino}
+                opcoes={[['', 'Escolher…'], ...destinos.map((t) => [t.id, t.nome] as [string, string])]}
+                aoMudar={setDestino}
+              />
+              <Button
+                variant="secundario"
+                disabled={!destino}
+                onClick={async () => {
+                  setErro(await aoPassar(u.id, destino))
+                  setDestino('')
+                }}
+              >
+                <ArrowRightLeft /> Passar {produtores} produtor(es)
+              </Button>
+            </div>
           )}
           {erro && (
             <p role="alert" className="text-sm text-classe-muito-baixo">

@@ -9,20 +9,24 @@ import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
+import { useLinkProdutor } from '@/data/useLinkProdutor'
+import { AvisoLink, InfoLink } from '@/components/LinkProdutor'
 import type { ItemRecomendacao } from '@/engine/recomendacao'
 import { formatarNumero } from '@/lib/utils'
 
 /**
- * Relatório didático do produtor. Abre pelo link compartilhado, sem login.
+ * Relatório didático do produtor. Abre pelo link enviado (com código e prazo), sem login;
+ * quem é da empresa e pode ver a recomendação abre sem código (prévia).
  * Mostra primeiro o que fazer, depois como está o solo e, para quem quiser, de onde sai cada número.
  */
 export function RelatorioProdutor() {
   const { recomendacaoId = '' } = useParams()
   const pode = usePode()
   const [enviado, setEnviado] = useState(false)
+  const acesso = useLinkProdutor('recomendacao', recomendacaoId)
   const { dados, carregando } = useConsulta(() => repositorio.obterRecomendacaoPorLink(recomendacaoId), [recomendacaoId, enviado])
 
-  if (carregando) return null
+  if (carregando || acesso.carregando) return null
   if (!dados)
     return (
       <div className="p-6">
@@ -32,11 +36,15 @@ export function RelatorioProdutor() {
 
   const { recomendacao: rec, talhao, produtor, empresaNome, corMarca } = dados
   const r = rec.resultado
-  const podeEnviar = pode('enviar', 'recomendacao', { empresaId: rec.empresaId, tecnicoId: produtor.tecnicoId })
-  const link = `${window.location.origin}/r/${rec.id}`
-  const texto = `Olá, ${produtor.nome.split(' ')[0]}! Segue a recomendação de adubação do ${talhao.nome} (safra ${r.safra}). Toque para ver o que aplicar e de onde sai cada número: ${link}`
+  const alvoRec = { empresaId: rec.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'recomendacao', alvoRec) && acesso.situacao !== 'ok') return <AvisoLink situacao={acesso.situacao} />
+  const podeEnviar = pode('enviar', 'recomendacao', alvoRec)
 
   async function enviar() {
+    // Reaproveita o link que ainda vale ou cria um novo, com código e prazo.
+    const l = await acesso.linkParaEnviar(rec.empresaId)
+    const link = `${window.location.origin}/r/${rec.id}?c=${l.codigo}`
+    const texto = `Olá, ${produtor.nome.split(' ')[0]}! Segue a recomendação de adubação do ${talhao.nome} (safra ${r.safra}). Toque para ver o que aplicar e de onde sai cada número: ${link}`
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
     await repositorio.marcarEnviada(rec.empresaId, rec.id)
     setEnviado(true)
@@ -50,6 +58,7 @@ export function RelatorioProdutor() {
             <ArrowLeft /> Voltar
           </Link>
           <span className="hidden text-xs text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
+          <InfoLink ativo={acesso.ativo} aoRevogar={acesso.revogar} />
           <Button tamanho="sm" onClick={enviar}>
             <Send /> {rec.enviadoEm ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'}
           </Button>

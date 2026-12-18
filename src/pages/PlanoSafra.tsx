@@ -32,12 +32,12 @@ export function PlanoSafra() {
   const pode = usePode()
   const [versao, setVersao] = useState(0)
   const recarregar = () => setVersao((v) => v + 1)
-  const { produtor, carregando, talhoes, produtos, resumo } = usePlano(produtorId, safra, versao)
+  const { produtor, carregando, talhoes, produtos, entradas, resumo } = usePlano(produtorId, safra, versao)
   const [rascunho, setRascunho] = useState<RascunhoOperacao>(rascunhoVazio)
   /** Como o formulário estava ao abrir (vazio ou a operação em edição): o que mudou desde então ainda não foi salvo. */
   const [rascunhoBase, setRascunhoBase] = useState<RascunhoOperacao>(rascunhoVazio)
   const [erros, setErros] = useState<string[]>([])
-  const [entrada, setEntrada] = useState<{ produtoId: string; quantidade: number | null }>({ produtoId: '', quantidade: null })
+  const [entrada, setEntrada] = useState<{ id?: string; produtoId: string; quantidade: number | null }>({ produtoId: '', quantidade: null })
   const formSujo = mudou(rascunho, rascunhoBase)
   const { dialogo } = useAvisoAoSair(formSujo || !!entrada.produtoId || entrada.quantidade !== null)
   /** Ação que apagaria o que está no formulário ou uma operação: espera a confirmação. */
@@ -49,6 +49,9 @@ export function PlanoSafra() {
   if (!pode('ver', 'plano', alvo)) return <EmptyState titulo="Sem permissão para ver o plano da safra" />
   const podeEditar = pode('editar', 'plano', alvo)
   const podeCriar = pode('criar', 'plano', alvo)
+  /** Lançar o que foi aplicado é separado de planejar: o assistente lança, mas não planeja. */
+  const podeAplicar = pode('editar', 'aplicacao', alvo)
+  const podeEditarEstoque = pode('editar', 'estoque', alvo)
   const unidade = (p: Produto) => p.unidade ?? 'kg'
   const opcoesProduto: [string, string][] = [['', 'Escolher produto…'], ...produtos.map((p) => [p.id, `${p.nome}${p.classe ? ` (${p.classe})` : ''}`] as [string, string])]
 
@@ -130,14 +133,15 @@ export function PlanoSafra() {
 
   async function lancarEntrada() {
     if (!entrada.produtoId || !(entrada.quantidade && entrada.quantidade > 0)) return
+    const anterior = entradas.find((x) => x.id === entrada.id)
     await repositorio.salvarEntradaEstoque({
-      id: crypto.randomUUID(),
+      id: entrada.id ?? crypto.randomUUID(),
       empresaId: empresa.id,
       produtorId,
       produtoId: entrada.produtoId,
       quantidade: entrada.quantidade,
-      data: new Date().toISOString().slice(0, 10),
-      criadoPor: usuario.id,
+      data: anterior?.data ?? new Date().toISOString().slice(0, 10),
+      criadoPor: anterior?.criadoPor ?? usuario.id,
     })
     setEntrada({ produtoId: '', quantidade: null })
     recarregar()
@@ -208,6 +212,7 @@ export function PlanoSafra() {
             resumo={o}
             talhoes={talhoes}
             podeEditar={podeEditar}
+            podeAplicar={podeAplicar}
             podeCriar={podeCriar}
             podeExcluir={pode('excluir', 'plano', alvo)}
             aoAplicar={(v) => marcarAplicada(o.operacao, v)}
@@ -357,7 +362,31 @@ export function PlanoSafra() {
               </tbody>
             </table>
           )}
-          {pode('criar', 'estoque', alvo) && (
+          {entradas.length > 0 && (
+            <details className="mt-3">
+              <summary className="cursor-pointer text-sm font-medium text-marca-700">Entradas lançadas ({entradas.length})</summary>
+              <ul className="mt-2 flex flex-col gap-1 text-sm" aria-label="Entradas lançadas">
+                {[...entradas]
+                  .sort((a, b) => b.data.localeCompare(a.data))
+                  .map((x) => {
+                    const prod = produtos.find((p) => p.id === x.produtoId)
+                    return (
+                      <li key={x.id} className="flex flex-wrap items-center gap-2">
+                        <span>
+                          {dataBR(x.data)} · {prod?.nome ?? 'Produto removido'} · {qtd(x.quantidade, prod ? unidade(prod) : 'kg')}
+                        </span>
+                        {podeEditarEstoque && (
+                          <Button variant="fantasma" tamanho="sm" aria-label={`Corrigir entrada de ${prod?.nome ?? 'produto'} em ${dataBR(x.data)}`} onClick={() => setEntrada({ id: x.id, produtoId: x.produtoId, quantidade: x.quantidade })}>
+                            <Pencil /> Corrigir
+                          </Button>
+                        )}
+                      </li>
+                    )
+                  })}
+              </ul>
+            </details>
+          )}
+          {(pode('criar', 'estoque', alvo) || (entrada.id && podeEditarEstoque)) && (
             <div role="group" aria-label="Entrada no estoque" className="mt-4 grid grid-cols-[1fr_8rem] items-end gap-2 sm:grid-cols-[1fr_10rem_auto]">
               <CampoSelecao rotulo="Produto que chegou" valor={entrada.produtoId} opcoes={opcoesProduto} aoMudar={(v) => setEntrada({ ...entrada, produtoId: v })} />
               <CampoNumerico
@@ -367,8 +396,21 @@ export function PlanoSafra() {
                 aoMudar={(v) => setEntrada({ ...entrada, quantidade: v })}
               />
               <Button className="col-span-2 sm:col-span-1" variant="secundario" onClick={lancarEntrada} disabled={!entrada.produtoId || !(entrada.quantidade && entrada.quantidade > 0)}>
-                <Plus /> Lançar entrada
+                {entrada.id ? (
+                  <>
+                    <Pencil /> Salvar correção
+                  </>
+                ) : (
+                  <>
+                    <Plus /> Lançar entrada
+                  </>
+                )}
               </Button>
+              {entrada.id && (
+                <Button className="col-span-2 sm:col-span-1" variant="fantasma" onClick={() => setEntrada({ produtoId: '', quantidade: null })}>
+                  Cancelar correção
+                </Button>
+              )}
             </div>
           )}
         </CardContent>
@@ -424,6 +466,7 @@ function CartaoOperacao({
   resumo: o,
   talhoes,
   podeEditar,
+  podeAplicar,
   podeCriar,
   podeExcluir,
   aoAplicar,
@@ -434,6 +477,7 @@ function CartaoOperacao({
   resumo: ResumoOperacao
   talhoes: Talhao[]
   podeEditar: boolean
+  podeAplicar: boolean
   podeCriar: boolean
   podeExcluir: boolean
   aoAplicar: (aplicada: boolean) => void
@@ -495,7 +539,7 @@ function CartaoOperacao({
           <OrdemMistura resumo={o} />
         </details>
         <div className="flex flex-wrap gap-2">
-          {podeEditar &&
+          {podeAplicar &&
             (op.aplicadaEm ? (
               <Button variant="fantasma" tamanho="sm" onClick={() => aoAplicar(false)}>
                 <RotateCcw /> Desfazer aplicação
