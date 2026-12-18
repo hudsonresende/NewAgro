@@ -33,8 +33,8 @@ export const usuarios: Usuario[] = [
 export const usuarioPadraoId = 'u-salmo'
 
 export const produtores: Produtor[] = [
-  { id: 'p-valdir', empresaId: E, nome: 'Valdir', municipio: '', uf: '', tecnicoId: 'u-salmo' },
-  { id: 'p-jose-orlando', empresaId: E, nome: 'José Orlando', municipio: '', uf: '', tecnicoId: 'u-salmo' },
+  { id: 'p-valdir', empresaId: E, nome: 'Valdir Aparecido', municipio: '', uf: '', tecnicoId: 'u-salmo' },
+  { id: 'p-jose-orlando', empresaId: E, nome: 'José Orlando Fernandes', municipio: '', uf: '', tecnicoId: 'u-salmo' },
 ]
 
 export const fazendas: Fazenda[] = [

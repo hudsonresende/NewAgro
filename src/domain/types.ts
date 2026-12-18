@@ -143,6 +143,14 @@ export interface Produto {
   precoUnitario?: number
 }
 
+/** O que foi aplicado numa operação. */
+export interface ExecucaoOperacao {
+  talhaoIds: Id[]
+  percentualArea: number
+  itens: { produtoId: Id; doseHa: number }[]
+  observacao?: string
+}
+
 /** Operação planejada na safra (uma linha de operação da planilha de planejamento, com vários produtos). */
 export interface OperacaoPlano {
   id: Id
@@ -159,6 +167,12 @@ export interface OperacaoPlano {
   itens: { produtoId: Id; doseHa: number }[]
   /** Data em que foi aplicada; ausente = só planejada. */
   aplicadaEm?: string
+  /**
+   * O que foi feito de fato, quando difere do planejado (troca de produto, dose, talhões ou % da área).
+   * Ausente com aplicadaEm = aplicada como planejada. O planejado (campos acima) nunca é apagado:
+   * é a aba "P. A. - Planejado"; isto é a aba "Planejamento agronômico" da planilha do Salmo.
+   */
+  realizado?: ExecucaoOperacao
   criadoPor: Id
   criadoEm: string
 }

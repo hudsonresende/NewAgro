@@ -22,7 +22,7 @@ describe('cadastro da base do Salmo', () => {
     expect(salmo.usuarioPadraoId).toBe('u-salmo')
   })
   it('dois produtores das planilhas, na carteira do Salmo', () => {
-    expect(salmo.produtores.map((p) => p.nome)).toEqual(['Valdir', 'José Orlando'])
+    expect(salmo.produtores.map((p) => p.nome)).toEqual(['Valdir Aparecido', 'José Orlando Fernandes']) // nomes completos, como nos arquivos das planilhas
     expect(salmo.produtores.every((p) => p.tecnicoId === 'u-salmo')).toBe(true)
   })
   it('Valdir: 36 ha, 26 em produção (4 talhões do laudo) e 10 esqueletados, como a aba "Planejamento agronômico" (C3 e C9)', () => {
@@ -98,16 +98,16 @@ describe('plano da safra do Valdir', () => {
     // Soma das 124 linhas feita fora do sistema, com os preços da aba Estoque (coluna H).
     expect(r.custoTotal).toBe(156096.89)
   })
-  it('"Aplicado" no estoque = coluna "Utilizado" da aba Estoque (J3:J41), produto a produto', () => {
+  it('"Utilizado" no estoque = coluna "Utilizado" da aba Estoque (J3:J41), produto a produto', () => {
     // A fórmula da planilha soma a aba "Planejamento agronômico" (o realizado).
     const utilizado: Record<string, number> = {
       Oberon: 18, 'Essencial pH': 21.6, 'CPNutri CaB': 104, 'Kafé - Pós colheita': 180, 'Kafé - Florada': 180, 'Kafé - Expansão': 180,
       Cantus: 5.4, 'Miravis Duo': 43.2, 'Nativo Plus': 36, 'Sphere Max': 21.6, Curbix: 52, Curyom: 28.8, Piriproxifem: 36, Polytrin: 43.2, Aureo: 72,
     }
-    for (const l of r.estoque) expect([l.produto.nome, l.aplicado]).toEqual([l.produto.nome, utilizado[l.produto.nome] ?? 0])
+    for (const l of r.estoque) expect([l.produto.nome, l.utilizado]).toEqual([l.produto.nome, utilizado[l.produto.nome] ?? 0])
   })
   it('estoque e disponível: Oberon 36,5 L em estoque, 18 usados, 18,5 no galpão (I3, J3, K3)', () => {
     const oberon = r.estoque.find((l) => l.produto.nome === 'Oberon')!
-    expect([oberon.emEstoque, oberon.aplicado, oberon.saldoHoje]).toEqual([36.5, 18, 18.5])
+    expect([oberon.emEstoque, oberon.utilizado, oberon.disponivel]).toEqual([36.5, 18, 18.5])
   })
 })

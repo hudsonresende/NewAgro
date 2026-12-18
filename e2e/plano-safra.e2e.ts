@@ -107,7 +107,7 @@ test('plano da safra: operações, estoque, custos e plano para o produtor', asy
   await expect(resumo).toContainText('R$ 7.824,00')
   await expect(resumo).toContainText('R$ 217,33/ha')
 
-  // Estoque: chegaram 15 L de fungicida; planejado 13 + 5 = 18 L → comprar 3 L. Adjuvante: comprar 3,9 + 1,5 = 5,4 L
+  // Estoque: chegaram 15 L de fungicida; previsto 13 + 5 = 18 L → comprar 3 L. Adjuvante: comprar 3,9 + 1,5 = 5,4 L
   const entrada = page.getByRole('group', { name: 'Entrada no estoque' })
   await entrada.getByLabel('Produto que chegou').selectOption({ label: 'Fungicida teste (Fungicida)' })
   await entrada.getByLabel(/^Quantidade/).fill('15')
@@ -116,13 +116,16 @@ test('plano da safra: operações, estoque, custos e plano para o produtor', asy
   await expect(estoque.getByRole('row', { name: /Fungicida teste/ })).toContainText('3 L')
   await expect(estoque.getByRole('row', { name: /Adjuvante teste/ })).toContainText('5,4 L')
 
-  // Execução: aplicada a operação da produção → aplicado 13 L; saldo hoje 15 − 13 = 2 L
-  await opProducao.getByRole('button', { name: 'Marcar como aplicada' }).click()
+  // Execução: aplicada como planejada → utilizado 13 L; disponível 15 − 13 = 2 L; previsto 5 L (falta o esqueletado)
+  await opProducao.getByRole('button', { name: 'Registrar aplicação' }).click()
+  await page.getByRole('dialog', { name: /Registrar aplicação/ }).getByRole('button', { name: 'Confirmar aplicação' }).click()
   await expect(opProducao).toContainText('aplicada em')
+  await expect(opProducao).not.toContainText('diferente do planejado')
   await expect(resumo).toContainText('1 de 2')
   const linhaFung = estoque.getByRole('row', { name: /Fungicida teste/ })
-  await expect(linhaFung.getByRole('cell').nth(3)).toHaveText('13 L')
-  await expect(linhaFung.getByRole('cell').nth(4)).toHaveText('2 L')
+  await expect(linhaFung.getByRole('cell').nth(2)).toHaveText('13 L')
+  await expect(linhaFung.getByRole('cell').nth(3)).toHaveText('2 L')
+  await expect(linhaFung.getByRole('cell').nth(4)).toHaveText('5 L')
 
   // Custo por talhão: produção 6.734 ÷ 26 = 259/ha; esqueletado 1.090 ÷ 10 = 109/ha
   const porTalhao = page.getByRole('table', { name: 'Custo por talhão' })
@@ -132,7 +135,7 @@ test('plano da safra: operações, estoque, custos e plano para o produtor', asy
 
   // Editar: muda a % da área da operação do esqueletado para 50% → 5 ha → R$ 545
   const opEsq = page.getByRole('article', { name: /Pós colheita .* Café esqueletado/ })
-  await opEsq.getByRole('button', { name: 'Editar' }).click()
+  await opEsq.getByRole('button', { name: 'Editar o planejado' }).click()
   await form.getByLabel(/^% da área/).fill('50')
   await form.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(opEsq).toContainText('R$ 545,00')

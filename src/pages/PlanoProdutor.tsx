@@ -1,6 +1,6 @@
 /**
  * Plano da safra para o produtor (a aba "P. A. - Planejado" da planilha): o que aplicar, quando, onde
- * e quanto, sem preços. Abre fora da casca do app, pronto para imprimir ou mandar.
+ * e quanto, sem preços. Operação já aplicada mostra o que foi feito e, se mudou, a diferença do planejado. Abre fora da casca do app, pronto para imprimir ou mandar.
  */
 import { ArrowLeft, Printer, Send, ShieldAlert } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -12,7 +12,7 @@ import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { usePlano } from '@/data/usePlano'
 import { SAFRA_ATUAL } from '@/domain/safra'
 import { dataBR, qtd } from '@/lib/utils'
-import { OrdemMistura } from './PlanoSafra'
+import { OrdemMistura } from '@/components/PlanoOperacao'
 
 export function PlanoProdutor() {
   const { produtorId = '' } = useParams()
@@ -75,12 +75,22 @@ export function PlanoProdutor() {
             </h2>
             <p className="text-apoio text-texto-suave">
               {talhoes
-                .filter((t) => o.operacao.talhaoIds.includes(t.id))
+                .filter((t) => o.efetiva.talhaoIds.includes(t.id))
                 .map((t) => t.nome)
                 .join(', ')}{' '}
-              · {o.area.toLocaleString('pt-BR')} ha
+              · {o.efetiva.area.toLocaleString('pt-BR')} ha
               {o.operacao.aplicadaEm && ` · aplicada em ${dataBR(o.operacao.aplicadaEm)}`}
             </p>
+            {o.diferencas.length > 0 && (
+              <div className="mt-2 rounded-lg border border-alerta bg-alerta-fundo p-2 text-apoio" role="note" aria-label="Diferente do planejado">
+                <p className="font-medium">Aplicado diferente do planejado:</p>
+                <ul className="list-disc pl-5">
+                  {o.diferencas.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="mt-2 overflow-x-auto">
               <table className="w-full min-w-max text-apoio">
                 <thead className="text-left text-texto-suave">
@@ -93,7 +103,7 @@ export function PlanoProdutor() {
                   </tr>
                 </thead>
                 <tbody>
-                  {o.linhas.map((l) => (
+                  {o.efetiva.linhas.map((l) => (
                     <tr key={l.produto.id} className="border-t border-borda">
                       <td className="py-2 pr-3 font-medium">{l.produto.nome}</td>
                       <td className="py-2 pr-3">{l.produto.ingredienteAtivo ?? '–'}</td>

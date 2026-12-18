@@ -2,24 +2,25 @@
  * Plano da safra do produtor (planilha "Planejamento agronômico" do Salmo):
  * operações com vários produtos, execução, estoque e custos por talhão e por hectare.
  */
-import { CheckCircle2, Copy, FileText, Pencil, Plus, RotateCcw, ShieldAlert, Trash2 } from 'lucide-react'
+import { CalendarRange, ClipboardList, Copy, FileText, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
-import { Badge } from '@/components/ui/badge'
+import { CartaoOperacao, EditorItens, EscolhaTalhoes, FolhaAplicacao } from '@/components/PlanoOperacao'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CampoMarcar, CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
+import { CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
 import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { StatusChip } from '@/components/ui/status-chip'
 import { PageHeader } from '@/components/ui/page-header'
 import { DialogoConfirmar, mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
-import { SAFRA_ATUAL } from '@/domain/safra'
-import { ROTULO_FASE, type OperacaoPlano, type Produto, type Talhao } from '@/domain/types'
-import { reais, validarOperacao, type RascunhoOperacao, type ResumoOperacao } from '@/engine/planoSafra'
+import { useConsulta } from '@/data/useConsulta'
+import { anoInicioSafra, SAFRA_ATUAL, safrasDoSeletor, somarSafras } from '@/domain/safra'
+import type { ExecucaoOperacao, OperacaoPlano, Produto } from '@/domain/types'
+import { copiarPlano, reais, validarOperacao, type RascunhoOperacao } from '@/engine/planoSafra'
 import { usePlano } from '@/data/usePlano'
-import { dataBR, formatarNumero, qtd } from '@/lib/utils'
+import { cn, formatarNumero, qtd } from '@/lib/utils'
 
 /** Nomes de operação usados na planilha do Salmo (sugestões; o técnico pode digitar outro). */
 const SUGESTOES_OPERACAO = ['Pós colheita', 'Pré florada', 'Pós florada', 'Pulverização', 'Adubação de solo', 'Herbicida', 'Calagem', 'Gessagem']
@@ -28,7 +29,7 @@ const rascunhoVazio = (): RascunhoOperacao => ({ nome: '', dataSugerida: '', per
 
 export function PlanoSafra() {
   const { produtorId = '' } = useParams()
-  const [busca] = useSearchParams()
+  const [busca, setBusca] = useSearchParams()
   const safra = busca.get('safra') ?? SAFRA_ATUAL
   const { empresa, usuario } = useSessao()
   const pode = usePode()
@@ -44,6 +45,10 @@ export function PlanoSafra() {
   const { dialogo } = useAvisoAoSair(formSujo || !!entrada.produtoId || entrada.quantidade !== null)
   /** Ação que apagaria o que está no formulário ou uma operação: espera a confirmação. */
   const [confirmar, setConfirmar] = useState<{ titulo: string; texto: string; botao: string; acao: () => void } | null>(null)
+  /** Operação cuja aplicação está sendo registrada (folha aberta). */
+  const [aplicando, setAplicando] = useState<string | null>(null)
+  /** Todas as operações do produtor, de todas as safras: alimentam o seletor e a cópia. */
+  const { dados: todas = [] } = useConsulta(() => repositorio.listarOperacoes(empresa.id, produtorId), [empresa.id, produtorId, versao])
 
   if (carregando) return null
   if (!produtor) return <EstadoVazio titulo="Produtor não encontrado" />
@@ -56,6 +61,30 @@ export function PlanoSafra() {
   const podeEditarEstoque = pode('editar', 'estoque', alvo)
   const unidade = (p: Produto) => p.unidade ?? 'kg'
   const opcoesProduto: [string, string][] = [['', 'Escolher produto…'], ...produtos.map((p) => [p.id, `${p.nome}${p.classe ? ` (${p.classe})` : ''}`] as [string, string])]
+  const safras = safrasDoSeletor(SAFRA_ATUAL, todas.map((o) => o.safra))
+  const safraAnterior = somarSafras(safra, -1)
+  const doAnterior = todas.filter((o) => o.safra === safraAnterior)
+  const operacaoAplicando = resumo.operacoes.find((o) => o.operacao.id === aplicando)
+
+  function trocarSafra(s: string) {
+    semPerderRascunho(() => {
+      limparForm()
+      setBusca(s === SAFRA_ATUAL ? {} : { safra: s }, { replace: true })
+    })
+  }
+
+  async function copiarAnterior() {
+    const copia = copiarPlano(doAnterior, {
+      safra,
+      anos: anoInicioSafra(safra) - anoInicioSafra(safraAnterior),
+      talhaoIds: talhoes.map((t) => t.id),
+      usuarioId: usuario.id,
+      agora: new Date().toISOString(),
+      novoId: () => crypto.randomUUID(),
+    })
+    for (const o of copia) await repositorio.salvarOperacao({ ...o, empresaId: empresa.id })
+    recarregar()
+  }
 
   async function salvarOperacao() {
     const e = validarOperacao(rascunho)
@@ -73,6 +102,7 @@ export function PlanoSafra() {
       percentualArea: rascunho.percentualArea!,
       itens: rascunho.itens.filter((i) => i.produtoId).map((i) => ({ produtoId: i.produtoId, doseHa: i.doseHa! })),
       aplicadaEm: anterior?.aplicadaEm,
+      realizado: anterior?.realizado,
       criadoPor: anterior?.criadoPor ?? usuario.id,
       criadoEm: anterior?.criadoEm ?? new Date().toISOString(),
     })
@@ -115,9 +145,22 @@ export function PlanoSafra() {
     })
   }
 
-  async function marcarAplicada(o: OperacaoPlano, aplicada: boolean) {
-    await repositorio.salvarOperacao({ ...o, aplicadaEm: aplicada ? new Date().toISOString().slice(0, 10) : undefined })
+  async function registrarAplicacao(o: OperacaoPlano, aplicadaEm: string, realizado: ExecucaoOperacao | undefined) {
+    await repositorio.salvarOperacao({ ...o, aplicadaEm, realizado })
+    setAplicando(null)
     recarregar()
+  }
+
+  function desfazerAplicacao(o: OperacaoPlano) {
+    setConfirmar({
+      titulo: `Desfazer a aplicação de "${o.nome}"?`,
+      texto: 'A operação volta a ser só planejada e o que foi registrado como aplicado (data, produtos e doses) é descartado. O planejado continua igual.',
+      botao: 'Desfazer aplicação',
+      acao: async () => {
+        await repositorio.salvarOperacao({ ...o, aplicadaEm: undefined, realizado: undefined })
+        recarregar()
+      },
+    })
   }
 
   function excluir(o: OperacaoPlano) {
@@ -149,7 +192,6 @@ export function PlanoSafra() {
     recarregar()
   }
 
-  const fases = [...new Set(talhoes.map((t) => t.fase))]
   const aComprar = resumo.estoque.filter((e) => e.comprar > 0)
   const comReceituario = resumo.operacoes.filter((o) => o.receituario)
 
@@ -169,6 +211,16 @@ export function PlanoSafra() {
           aoCancelar={() => setConfirmar(null)}
         />
       )}
+      {operacaoAplicando && (
+        <FolhaAplicacao
+          resumo={operacaoAplicando}
+          talhoes={talhoes}
+          produtos={produtos}
+          estoque={resumo.estoque}
+          aoSalvar={(data, realizado) => registrarAplicacao(operacaoAplicando.operacao, data, realizado)}
+          aoFechar={() => setAplicando(null)}
+        />
+      )}
       <PageHeader
         titulo={`Plano da safra ${safra}`}
         voltar={`/produtores/${produtor.id}`}
@@ -186,10 +238,34 @@ export function PlanoSafra() {
         }
       />
 
+      <div role="group" aria-label="Safra" className="mb-4 flex flex-wrap items-center gap-2">
+        <CalendarRange className="size-5 text-texto-suave" aria-hidden />
+        {safras.map((s) => (
+          <Button
+            key={s}
+            tamanho="sm"
+            variant={s === safra ? 'primario' : 'secundario'}
+            aria-pressed={s === safra}
+            onClick={() => s !== safra && trocarSafra(s)}
+          >
+            {s}
+            {s === SAFRA_ATUAL && <span className={cn('text-legenda', s === safra ? 'opacity-80' : 'text-texto-suave')}>atual</span>}
+          </Button>
+        ))}
+      </div>
+
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do plano">
-        <Resumo rotulo="Custo da safra" valor={reais(resumo.custoTotal)} />
+        <Resumo
+          rotulo="Custo da safra"
+          valor={reais(resumo.custoTotal)}
+          detalhe={resumo.custoTotal !== resumo.custoPlanejado ? `planejado: ${reais(resumo.custoPlanejado)}` : resumo.aplicadas ? 'igual ao planejado' : undefined}
+        />
         <Resumo rotulo="Custo por hectare" valor={resumo.custoHa === null ? '–' : `${reais(resumo.custoHa)}/ha`} detalhe={`${formatarNumero(resumo.areaPlano, 2)} ha no plano`} />
-        <Resumo rotulo="Operações aplicadas" valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`} detalhe={`${reais(resumo.custoAplicado)} já aplicados`} />
+        <Resumo
+          rotulo="Operações aplicadas"
+          valor={`${resumo.aplicadas} de ${resumo.operacoes.length}`}
+          detalhe={`${reais(resumo.custoAplicado)} já aplicados${resumo.comDiferenca ? ` · ${resumo.comDiferenca} com mudança` : ''}`}
+        />
         <Resumo rotulo="Produtos a comprar" valor={String(aComprar.length)} detalhe={aComprar.length ? 'veja o estoque abaixo' : 'o estoque cobre o plano'} />
       </div>
 
@@ -206,7 +282,25 @@ export function PlanoSafra() {
       )}
 
       <h2 className="mb-2 text-destaque font-semibold">Operações</h2>
-      {resumo.operacoes.length === 0 && <EstadoVazio titulo="Nenhuma operação planejada" descricao="Monte a primeira operação no formulário abaixo." />}
+      {resumo.operacoes.length === 0 && (
+        <EstadoVazio
+          icone={ClipboardList}
+          titulo={`Nenhuma operação planejada para ${safra}`}
+          descricao={
+            doAnterior.length && podeCriar
+              ? `Copie as ${doAnterior.length} operações da safra ${safraAnterior}, com as datas um ano depois, e ajuste o que mudar. Ou monte do zero no formulário abaixo.`
+              : 'Monte a primeira operação no formulário abaixo.'
+          }
+          acao={
+            doAnterior.length > 0 &&
+            podeCriar && (
+              <Button onClick={copiarAnterior}>
+                <Copy /> Copiar plano da safra {safraAnterior}
+              </Button>
+            )
+          }
+        />
+      )}
       <div className="mb-6 flex flex-col gap-3">
         {resumo.operacoes.map((o) => (
           <CartaoOperacao
@@ -217,7 +311,8 @@ export function PlanoSafra() {
             podeAplicar={podeAplicar}
             podeCriar={podeCriar}
             podeExcluir={pode('excluir', 'plano', alvo)}
-            aoAplicar={(v) => marcarAplicada(o.operacao, v)}
+            aoAplicar={() => semPerderRascunho(() => setAplicando(o.operacao.id))}
+            aoDesfazer={() => desfazerAplicacao(o.operacao)}
             aoEditar={() => preencher(o.operacao, false)}
             aoDuplicar={() => preencher(o.operacao, true)}
             aoExcluir={() => excluir(o.operacao)}
@@ -228,7 +323,7 @@ export function PlanoSafra() {
       {(podeCriar || (rascunho.id && podeEditar)) && (
         <Card id="form-operacao" className="mb-6" role="group" aria-label="Operação">
           <CardHeader>
-            <CardTitle>{rascunho.id ? 'Editar operação' : 'Nova operação'}</CardTitle>
+            <CardTitle>{rascunho.id ? 'Editar o planejado' : 'Nova operação'}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -241,75 +336,8 @@ export function PlanoSafra() {
               <CampoTexto rotulo="Data sugerida" type="date" valor={rascunho.dataSugerida} aoMudar={(v) => setRascunho({ ...rascunho, dataSugerida: v })} />
               <CampoNumerico rotulo="% da área" unidade="%" valor={rascunho.percentualArea} aoMudar={(v) => setRascunho({ ...rascunho, percentualArea: v })} />
             </div>
-            <fieldset>
-              <legend className="mb-1 text-legenda font-medium text-texto-suave">Talhões</legend>
-              <div className="mb-2 flex flex-wrap gap-2">
-                {fases.map((f) => (
-                  <Button
-                    key={f}
-                    variant="secundario"
-                    tamanho="sm"
-                    onClick={() => setRascunho({ ...rascunho, talhaoIds: talhoes.filter((t) => t.fase === f).map((t) => t.id) })}
-                  >
-                    Todos em {ROTULO_FASE[f].toLowerCase()}
-                  </Button>
-                ))}
-              </div>
-              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
-                {talhoes.map((t) => (
-                  <CampoMarcar
-                    key={t.id}
-                    rotulo={`${t.nome} (${t.areaHa.toLocaleString('pt-BR')} ha · ${ROTULO_FASE[t.fase]})`}
-                    marcado={rascunho.talhaoIds.includes(t.id)}
-                    aoMudar={(v) => setRascunho({ ...rascunho, talhaoIds: v ? [...rascunho.talhaoIds, t.id] : rascunho.talhaoIds.filter((x) => x !== t.id) })}
-                  />
-                ))}
-              </div>
-            </fieldset>
-            <div className="flex flex-col gap-2">
-              <p className="text-legenda font-medium text-texto-suave">Produtos da calda</p>
-              {rascunho.itens.map((item, n) => {
-                const p = produtos.find((x) => x.id === item.produtoId)
-                return (
-                  <div key={n} role="group" aria-label={`Produto ${n + 1}`} className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
-                    <CampoSelecao
-                      rotulo="Produto"
-                      valor={item.produtoId}
-                      opcoes={opcoesProduto}
-                      aoMudar={(id) => {
-                        const escolhido = produtos.find((x) => x.id === id)
-                        const itens = [...rascunho.itens]
-                        itens[n] = { produtoId: id, doseHa: item.doseHa ?? escolhido?.dosePadraoHa ?? null }
-                        setRascunho({ ...rascunho, itens })
-                      }}
-                    />
-                    <CampoNumerico
-                      rotulo="Dose"
-                      unidade={`${p ? unidade(p) : 'kg'}/ha`}
-                      valor={item.doseHa}
-                      aoMudar={(v) => {
-                        const itens = [...rascunho.itens]
-                        itens[n] = { ...item, doseHa: v }
-                        setRascunho({ ...rascunho, itens })
-                      }}
-                    />
-                    <Button
-                      variant="fantasma"
-                      tamanho="sm"
-                      aria-label={`Tirar produto ${n + 1}`}
-                      onClick={() => setRascunho({ ...rascunho, itens: rascunho.itens.filter((_, i) => i !== n) })}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                )
-              })}
-              <div>
-                <Button variant="secundario" tamanho="sm" onClick={() => setRascunho({ ...rascunho, itens: [...rascunho.itens, { produtoId: '', doseHa: null }] })}>
-                  <Plus /> Adicionar produto
-                </Button>
-              </div>
-            </div>
+            <EscolhaTalhoes talhoes={talhoes} selecionados={rascunho.talhaoIds} aoMudar={(ids) => setRascunho({ ...rascunho, talhaoIds: ids })} />
+            <EditorItens itens={rascunho.itens} aoMudar={(itens) => setRascunho({ ...rascunho, itens })} produtos={produtos} estoque={resumo.estoque} />
             {erros.length > 0 && (
               <ul role="alert" className="list-disc pl-4 text-apoio text-classe-muito-baixo">
                 {erros.map((e) => (
@@ -340,11 +368,10 @@ export function PlanoSafra() {
                 <tr>
                   <th className="py-1 pr-3 font-medium">Produto</th>
                   <th className="py-1 pr-3 font-medium">Em estoque</th>
-                  <th className="py-1 pr-3 font-medium">Planejado</th>
-                  <th className="py-1 pr-3 font-medium">Aplicado</th>
-                  <th className="py-1 pr-3 font-medium">Saldo hoje</th>
-                  <th className="py-1 pr-3 font-medium">Sobra após o plano</th>
-                  <th className="py-1 font-medium">Comprar</th>
+                  <th className="py-1 pr-3 font-medium" title="Soma do que já foi aplicado">Utilizado</th>
+                  <th className="py-1 pr-3 font-medium" title="Em estoque − utilizado: o que deve haver no galpão hoje">Disponível</th>
+                  <th className="py-1 pr-3 font-medium" title="O que ainda falta aplicar nesta safra, pelo planejado">Previsto</th>
+                  <th className="py-1 font-medium" title="Previsto − disponível">Comprar</th>
                 </tr>
               </thead>
               <tbody>
@@ -354,10 +381,17 @@ export function PlanoSafra() {
                       {e.produto.nome} <span className="font-normal text-texto-suave">{e.produto.classe}</span>
                     </td>
                     <td className="py-2 pr-3">{qtd(e.emEstoque, unidade(e.produto))}</td>
-                    <td className="py-2 pr-3">{qtd(e.planejado, unidade(e.produto))}</td>
-                    <td className="py-2 pr-3">{qtd(e.aplicado, unidade(e.produto))}</td>
-                    <td className="py-2 pr-3">{qtd(e.saldoHoje, unidade(e.produto))}</td>
-                    <td className="py-2 pr-3">{qtd(e.disponivelAposPlano, unidade(e.produto))}</td>
+                    <td className="py-2 pr-3">{qtd(e.utilizado, unidade(e.produto))}</td>
+                    <td className="py-2 pr-3">
+                      {e.disponivel < 0 ? (
+                        <StatusChip tom="problema" title="Saiu mais do que entrou: falta lançar a entrada">
+                          {qtd(e.disponivel, unidade(e.produto))}
+                        </StatusChip>
+                      ) : (
+                        qtd(e.disponivel, unidade(e.produto))
+                      )}
+                    </td>
+                    <td className="py-2 pr-3">{qtd(e.previsto, unidade(e.produto))}</td>
                     <td className="py-2">{e.comprar > 0 ? <StatusChip tom="espera">{qtd(e.comprar, unidade(e.produto))}</StatusChip> : '–'}</td>
                   </tr>
                 ))}
@@ -387,6 +421,11 @@ export function PlanoSafra() {
                   })}
               </ul>
             </details>
+          )}
+          {resumo.estoque.length > 0 && (
+            <p className="mt-2 text-legenda text-texto-suave">
+              Utilizado = o que já foi aplicado. Disponível = em estoque − utilizado. Previsto = o que ainda falta aplicar nesta safra. Comprar = previsto − disponível.
+            </p>
           )}
           {(pode('criar', 'estoque', alvo) || (entrada.id && podeEditarEstoque)) && (
             <div role="group" aria-label="Entrada no estoque" className="mt-4 grid grid-cols-[1fr_8rem] items-end gap-2 sm:grid-cols-[1fr_10rem_auto]">
@@ -461,128 +500,5 @@ function Resumo({ rotulo, valor, detalhe }: { rotulo: string; valor: string; det
         {detalhe && <p className="text-legenda text-texto-suave">{detalhe}</p>}
       </CardContent>
     </Card>
-  )
-}
-
-function CartaoOperacao({
-  resumo: o,
-  talhoes,
-  podeEditar,
-  podeAplicar,
-  podeCriar,
-  podeExcluir,
-  aoAplicar,
-  aoEditar,
-  aoDuplicar,
-  aoExcluir,
-}: {
-  resumo: ResumoOperacao
-  talhoes: Talhao[]
-  podeEditar: boolean
-  podeAplicar: boolean
-  podeCriar: boolean
-  podeExcluir: boolean
-  aoAplicar: (aplicada: boolean) => void
-  aoEditar: () => void
-  aoDuplicar: () => void
-  aoExcluir: () => void
-}) {
-  const op = o.operacao
-  const nomes = talhoes.filter((t) => op.talhaoIds.includes(t.id)).map((t) => t.nome)
-  return (
-    <Card role="article" aria-label={`${op.nome} · ${dataBR(op.dataSugerida)} · ${nomes.join(', ')}`}>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              {op.nome}
-              {op.aplicadaEm ? <StatusChip tom="resolvido">aplicada em {dataBR(op.aplicadaEm)}</StatusChip> : <StatusChip tom="neutro">planejada</StatusChip>}
-              {o.receituario && <Badge variant="alerta">receituário</Badge>}
-            </CardTitle>
-            <p className="text-apoio text-texto-suave">
-              {dataBR(op.dataSugerida)} · {nomes.join(', ')} · {o.area.toLocaleString('pt-BR')} ha{op.percentualArea !== 100 && ` (${op.percentualArea}% da área)`}
-            </p>
-          </div>
-          <p className="text-right">
-            <span className="block text-destaque font-semibold">{reais(o.custo)}</span>
-            <span className="text-legenda text-texto-suave">{o.area > 0 ? `${reais(o.custo / o.area)}/ha` : ''}</span>
-          </p>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-max text-apoio">
-            <thead className="text-left text-texto-suave">
-              <tr>
-                <th className="py-1 pr-3 font-medium">Produto</th>
-                <th className="py-1 pr-3 font-medium">Dose/ha</th>
-                <th className="py-1 pr-3 font-medium">Quantidade</th>
-                <th className="py-1 pr-3 font-medium">R$/ha</th>
-                <th className="py-1 font-medium">R$</th>
-              </tr>
-            </thead>
-            <tbody>
-              {o.linhas.map((l) => (
-                <tr key={l.produto.id} className="border-t border-borda">
-                  <td className="py-2 pr-3">
-                    <span className="font-medium">{l.produto.nome}</span> <span className="text-texto-suave">{l.produto.classe}</span>
-                  </td>
-                  <td className="py-2 pr-3">{qtd(l.doseHa, l.produto.unidade ?? 'kg')}</td>
-                  <td className="py-2 pr-3">{qtd(l.quantidade, l.produto.unidade ?? 'kg')}</td>
-                  <td className="py-2 pr-3">{reais(l.custoHa)}</td>
-                  <td className="py-2">{l.custo === null ? <StatusChip tom="espera">sem preço</StatusChip> : reais(l.custo)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <details className="text-apoio">
-          <summary className="cursor-pointer font-medium text-marca-700">Ordem de mistura no tanque</summary>
-          <OrdemMistura resumo={o} />
-        </details>
-        <div className="flex flex-wrap gap-2">
-          {podeAplicar &&
-            (op.aplicadaEm ? (
-              <Button variant="fantasma" tamanho="sm" onClick={() => aoAplicar(false)}>
-                <RotateCcw /> Desfazer aplicação
-              </Button>
-            ) : (
-              <Button tamanho="sm" onClick={() => aoAplicar(true)}>
-                <CheckCircle2 /> Marcar como aplicada
-              </Button>
-            ))}
-          {podeEditar && (
-            <Button variant="secundario" tamanho="sm" onClick={aoEditar}>
-              <Pencil /> Editar
-            </Button>
-          )}
-          {podeCriar && (
-            <Button variant="secundario" tamanho="sm" onClick={aoDuplicar}>
-              <Copy /> Duplicar para outros talhões
-            </Button>
-          )}
-          {podeExcluir && (
-            <Button variant="fantasma" tamanho="sm" onClick={aoExcluir} aria-label={`Excluir ${op.nome}`}>
-              <Trash2 /> Excluir
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-/** Ordem de adição no tanque, pela tabela de formulações da planilha do Salmo. */
-export function OrdemMistura({ resumo }: { resumo: ResumoOperacao }) {
-  return (
-    <ol className="mt-2 list-decimal pl-5" aria-label="Ordem de mistura">
-      <li>Água: 70% da capacidade do tanque</li>
-      {resumo.ordemMistura.map((m) => (
-        <li key={m.produto.id}>
-          {m.produto.nome} <span className="text-texto-suave">({m.grupo ? m.grupo.nome : 'grupo não definido: informe a formulação no cadastro'})</span>
-        </li>
-      ))}
-      <li>Água: completar o tanque</li>
-    </ol>
   )
 }
