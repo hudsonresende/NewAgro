@@ -11,3 +11,29 @@ export function safraDe(data: Date): string {
 }
 
 export const SAFRA_ATUAL = safraDe(new Date())
+
+/** Ano em que a safra começa: "2026/27" → 2026. */
+export function anoInicioSafra(safra: string): number {
+  return Number(safra.slice(0, 4))
+}
+
+/** Safra que começa n anos depois (n negativo = antes): somarSafras("2026/27", 1) = "2027/28". */
+export function somarSafras(safra: string, n: number): string {
+  const ano = anoInicioSafra(safra) + n
+  return `${ano}/${String((ano + 1) % 100).padStart(2, '0')}`
+}
+
+/**
+ * Mesma data n anos depois (AAAA-MM-DD). 29 de fevereiro vira 28 quando o ano de destino não é bissexto.
+ */
+export function somarAnos(data: string, n: number): string {
+  const [a, m, d] = data.split('-').map(Number)
+  const ano = a + n
+  const ultimoDia = new Date(Date.UTC(ano, m, 0)).getUTCDate()
+  return `${ano}-${String(m).padStart(2, '0')}-${String(Math.min(d, ultimoDia)).padStart(2, '0')}`
+}
+
+/** Safras que o seletor do plano oferece: a anterior, a atual e a próxima, mais as que já têm operações. Em ordem. */
+export function safrasDoSeletor(atual: string, comOperacoes: string[]): string[] {
+  return [...new Set([somarSafras(atual, -1), atual, somarSafras(atual, 1), ...comOperacoes])].sort()
+}
