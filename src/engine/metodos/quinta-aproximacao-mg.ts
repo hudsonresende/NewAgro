@@ -8,7 +8,10 @@ import { metodoSalmo } from './salmo'
 import type { ConfigMetodo } from '../tipos'
 
 const FONTE_N = 'Guimarães et al. (1999), 5ª Aproximação MG – tabela de N para arábica em produção'
-const FONTE_P = 'Manual do Café, Emater-MG – P₂O₅ para café em produção'
+const FONTE_P =
+  'Guimarães et al. (1999), 5ª Aproximação MG – conferido na Tabela 4 de Embrapa Café (2022), Boas práticas agrícolas aplicadas à lavoura cafeeira para MG, p. 44'
+const FONTE_K =
+  'Guimarães et al. (1999), 5ª Aproximação MG – conferido na Tabela 3 de Embrapa Café (2022), Boas práticas agrícolas aplicadas à lavoura cafeeira para MG, p. 43'
 
 export const quintaAproximacaoMG: ConfigMetodo = {
   id: 'quinta-aproximacao-mg',
@@ -41,9 +44,8 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         { classe: 'bom', min: 120, max: 200 },
         { classe: 'alto', min: 200, max: null },
       ],
-      fonte: 'Mesmas faixas de K da tabela de K₂O da 5ª Aproximação (pesquisa do projeto, seção 9)',
-      aConferir: true,
-      observacao: 'Nomes das classes a confirmar no livro ou com o Salmo.',
+      fonte: FONTE_K,
+      observacao: 'Na fonte as classes se chamam Baixa, Média, Boa e Muito boa (aqui, Alto = Muito boa).',
     },
     // As demais ainda não têm faixas com fonte no projeto: ficam vazias até serem cadastradas.
     { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'Faixas dependem de argila ou P-rem.' },
@@ -87,7 +89,7 @@ export const quintaAproximacaoMG: ConfigMetodo = {
       ],
       fonte: FONTE_N,
       observacao:
-        'Os limites exatos entre faixas (ex.: 25 a 26 g/kg na folha) e qual coluna usar sem análise foliar estão a conferir com o Salmo.',
+        'Os limites exatos entre faixas (ex.: 25 a 26 g/kg na folha) e qual coluna usar sem análise foliar estão a conferir com o Salmo. A Tabela 3 da Embrapa Café (2022) traz só uma coluna de N, igual à de N na folha abaixo de 25 g/kg.',
       aConferir: true,
     },
     {
@@ -121,12 +123,13 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         [40, 30, 20, 0, 0],
         [50, 40, 25, 0, 0],
         [60, 50, 30, 15, 0],
-        [70, 55, 35, 18, 0],
-        [80, 60, 40, 20, 0],
+        // Corrigido em 18/12/2026 pela Tabela 4 (p. 44): antes 55 e 60 na coluna "Baixo".
+        [70, 60, 35, 18, 0],
+        [80, 70, 40, 20, 0],
       ],
       fonte: FONTE_P,
-      observacao: 'Faixas de classificação de P por argila/P-rem ainda não cadastradas.',
-      aConferir: true,
+      observacao:
+        '"---" na fonte = sem dose (0). A classe de P é escolhida pelo técnico; a Tabela 4 da fonte traz os limites por argila e por P-rem, que ainda não classificam sozinhos.',
     },
     {
       id: 'k2o-producao',
@@ -152,10 +155,17 @@ export const quintaAproximacaoMG: ConfigMetodo = {
           { rotulo: '> 200', min: 200, max: null },
         ],
       },
-      // Números ainda NÃO conferidos no livro ou na planilha do Salmo.
-      valores: Array.from({ length: 6 }, () => [null, null, null, null]),
-      fonte: 'Guimarães et al. (1999) – a conferir',
-      aConferir: true,
+      // Conferido em 18/12/2026 no print da Tabela 3 (p. 43) enviado pelo Hudson. "---" na fonte = sem dose (0).
+      valores: [
+        [200, 150, 100, 0],
+        [250, 190, 125, 0],
+        [300, 225, 150, 0],
+        [350, 260, 175, 50],
+        [400, 300, 200, 75],
+        [450, 340, 225, 100],
+      ],
+      fonte: FONTE_K,
+      observacao: '"---" na fonte (K acima de 200 mg/dm³ e produtividade até 40 sc/ha) = sem dose de K₂O.',
     },
   ],
   parcelamento: {

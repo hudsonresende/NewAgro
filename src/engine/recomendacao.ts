@@ -305,12 +305,12 @@ export function gerarRecomendacao(
             ? `Com P "${consP.rotuloColuna}" no solo e ${consP.rotuloLinha} sc/ha esperadas, a tabela indica ${doseP} kg de P₂O₅ por hectare. Solo mais pobre em fósforo pede mais adubo.`
             : 'Não foi possível consultar a tabela.',
           fonte: tabP.fonte,
-          aConferir: true,
+          aConferir: tabP.aConferir,
         },
         produtoId: params.produtoP ?? undefined,
         garantia: 'P2O5',
         parcelar: false,
-        tabelaAConferir: true,
+        tabelaAConferir: tabP ? !!tabP.aConferir : true,
         observacao: 'A classe de P foi escolhida pelo técnico; a classificação automática por argila/P-rem será cadastrada.',
       }),
     )
@@ -342,13 +342,15 @@ export function gerarRecomendacao(
           entradas: { 'Produtividade (sc/ha)': prod, 'K no solo (mg/dm³)': kSolo },
           resultado: doseK,
           unidade: tabK.unidade,
-          explicacao: 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
+          explicacao: consK && doseK !== null
+            ? `Com K de ${consK.rotuloColuna} mg/dm³ no solo e ${consK.rotuloLinha} sc/ha esperadas, a tabela indica ${doseK} kg de K₂O por hectare. Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.`
+            : 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
           fonte: tabK.fonte,
-          aConferir: true,
+          aConferir: tabK.aConferir,
         },
         produtoId: params.produtoK,
         garantia: 'K2O',
-        tabelaAConferir: true,
+        tabelaAConferir: tabK ? !!tabK.aConferir : true,
         observacao: tabK?.observacao,
       }),
     )

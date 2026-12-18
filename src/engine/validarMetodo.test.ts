@@ -17,6 +17,7 @@ describe('validarMetodo', () => {
     const m = copia()
     const k = m.tabelas.find((t) => t.id === 'k2o-producao')!
     k.aConferir = false
+    k.valores[0][0] = null
     expect(validarMetodo(m).some((e) => e.includes('células vazias'))).toBe(true)
   })
 

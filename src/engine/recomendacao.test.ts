@@ -40,10 +40,24 @@ describe('gerarRecomendacao (5ª Aproximação)', () => {
     expect(item(r, 'P2O5').dose).toBe(40)
   })
 
-  it('K₂O fica null e a conferir (tabela ainda não conferida)', () => {
+  it('K₂O: 35 sc/ha e K 85 mg/dm³ (classe 60–120) → 225 kg/ha → KCl 375 kg/ha', () => {
+    // Tabela 3 (Embrapa Café 2022, p. 43): linha 30–40 sc/ha, coluna 60–120 mg/dm³ = 225; KCl 60% K₂O: 225 ÷ 0,6 = 375
     const k = item(r, 'K2O')
-    expect(k.dose).toBeNull()
-    expect(k.aConferir).toBe(true)
+    expect(k.dose).toBe(225)
+    expect(k.aConferir).toBe(false)
+    expect(k.produto?.kgHa).toBe(375)
+  })
+
+  it('P₂O₅ conferido na Tabela 4 (p. 44): 55 sc/ha e classe "baixo" → 60; 65 sc/ha → 70', () => {
+    // Linhas 50–60 e > 60, coluna Baixa: 60 e 70 kg/ha (antes estavam 55 e 60)
+    expect(item(gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, produtividade: 55 }, produtos), 'P2O5').dose).toBe(60)
+    expect(item(gerarRecomendacao(quintaAproximacaoMG, analise, talhao, { ...params, produtividade: 65 }, produtos), 'P2O5').dose).toBe(70)
+    expect(item(r, 'P2O5').aConferir).toBe(false)
+  })
+
+  it('K₂O: K acima de 200 mg/dm³ com até 40 sc/ha é "---" na fonte = sem dose', () => {
+    const rico = { ...analise, camada0a20: { ...analise.camada0a20, K: 250 } }
+    expect(item(gerarRecomendacao(quintaAproximacaoMG, rico, talhao, params, produtos), 'K2O').dose).toBe(0)
   })
 
   it('sem análise foliar, N não é inventado', () => {
