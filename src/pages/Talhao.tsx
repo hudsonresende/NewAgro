@@ -1,6 +1,6 @@
 import { FlaskConical, Pencil, Plus, Sprout } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { Permitido, useSessao } from '@/auth/sessao'
+import { Permitido, usePode, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { SaturacaoCTC } from '@/components/SaturacaoCTC'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import { formatarNumero } from '@/lib/utils'
 export function Talhao() {
   const { talhaoId = '' } = useParams()
   const { empresa } = useSessao()
+  const pode = usePode()
   const { dados: ctx } = useConsulta(() => repositorio.obterContextoTalhao(empresa.id, talhaoId), [empresa.id, talhaoId])
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id, talhaoId), [empresa.id, talhaoId])
   const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id, talhaoId), [empresa.id, talhaoId])
@@ -24,6 +25,7 @@ export function Talhao() {
   const { talhao, produtor } = ctx
   const plantas = talhao.espacamentoEntreLinhasM && talhao.espacamentoEntrePlantasM ? Math.round((talhao.areaHa * 10000) / (talhao.espacamentoEntreLinhasM * talhao.espacamentoEntrePlantasM)) : null
   const alvo = { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'talhao', alvo)) return <EmptyState titulo="Sem permissão para ver este talhão" />
 
   return (
     <>

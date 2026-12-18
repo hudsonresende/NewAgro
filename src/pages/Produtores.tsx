@@ -142,6 +142,7 @@ function FormProdutor({ titulo, inicial }: { titulo: string; inicial: Produtor }
 export function ProdutorDetalhe() {
   const { produtorId = '' } = useParams()
   const { empresa } = useSessao()
+  const pode = usePode()
   const [versao, setVersao] = useState(0)
   const [novaFazenda, setNovaFazenda] = useState('')
   const { dados: produtor, carregando } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
@@ -153,6 +154,7 @@ export function ProdutorDetalhe() {
   if (carregando) return null
   if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
+  if (!pode('ver', 'produtor', alvo)) return <EmptyState titulo="Sem permissão para ver este produtor" />
 
   async function criarFazenda() {
     if (novaFazenda.trim().length < 2) return
