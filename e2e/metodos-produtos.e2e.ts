@@ -16,8 +16,9 @@ test('admin copia a 5ª Aproximação, edita e usa a cópia na recomendação', 
   await page.getByRole('button', { name: 'Salvar método' }).click()
   await expect(page.getByRole('alert')).toContainText('As parcelas somam 110%')
   await page.getByLabel(/^Percentual de cada parcela/).fill('50, 50')
-  // preenche a tabela de K₂O sem marcar números reais: tira o "a conferir" e vê a validação
-  await page.getByLabel('Tabela a conferir').nth(2).uncheck()
+  // a tabela de K₂O já foi conferida: apagar uma célula sem marcar "a conferir" não deixa salvar
+  await expect(page.getByLabel('Tabela a conferir').nth(2)).not.toBeChecked()
+  await page.getByLabel('Potássio – lavoura em produção, < 20 × < 60').fill('')
   await page.getByRole('button', { name: 'Salvar método' }).click()
   await expect(page.getByRole('alert')).toContainText('células vazias')
   await page.getByLabel('Tabela a conferir').nth(2).check()

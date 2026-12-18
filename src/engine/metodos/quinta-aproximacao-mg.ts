@@ -8,7 +8,10 @@ import { metodoSalmo } from './salmo'
 import type { ConfigMetodo } from '../tipos'
 
 const FONTE_N = 'Guimarães et al. (1999), 5ª Aproximação MG – tabela de N para arábica em produção'
-const FONTE_P = 'Manual do Café, Emater-MG – P₂O₅ para café em produção'
+const FONTE_P =
+  'Guimarães et al. (1999), 5ª Aproximação MG – conferido na Tabela 4 de Embrapa Café (2022), Boas práticas agrícolas aplicadas à lavoura cafeeira para MG, p. 44'
+const FONTE_K =
+  'Guimarães et al. (1999), 5ª Aproximação MG – conferido na Tabela 3 de Embrapa Café (2022), Boas práticas agrícolas aplicadas à lavoura cafeeira para MG, p. 43'
 
 export const quintaAproximacaoMG: ConfigMetodo = {
   id: 'quinta-aproximacao-mg',
@@ -41,18 +44,39 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         { classe: 'bom', min: 120, max: 200 },
         { classe: 'alto', min: 200, max: null },
       ],
-      fonte: 'Mesmas faixas de K da tabela de K₂O da 5ª Aproximação (pesquisa do projeto, seção 9)',
-      aConferir: true,
-      observacao: 'Nomes das classes a confirmar no livro ou com o Salmo.',
+      fonte: FONTE_K,
+      observacao: 'Na fonte as classes se chamam Baixa, Média, Boa e Muito boa (aqui, Alto = Muito boa).',
     },
     // As demais ainda não têm faixas com fonte no projeto: ficam vazias até serem cadastradas.
-    { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'Faixas dependem de argila ou P-rem.' },
+    { variavel: 'P', nome: 'Fósforo', unidade: 'mg/dm³', faixas: [], fonte: '', aConferir: true, observacao: 'As classes de P dependem de argila ou P-rem: estão na classificação de P do método (Tabela 4) e aparecem na recomendação.' },
     { variavel: 'Ca', nome: 'Cálcio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
     { variavel: 'Mg', nome: 'Magnésio', unidade: 'cmolc/dm³', faixas: [], fonte: '', aConferir: true },
     { variavel: 'MO', nome: 'Matéria orgânica', unidade: 'dag/kg', faixas: [], fonte: '', aConferir: true },
     { variavel: 'V', nome: 'Saturação por bases', unidade: '%', faixas: [], fonte: '', aConferir: true },
     { variavel: 'm', nome: 'Saturação por alumínio', unidade: '%', faixas: [], fonte: '', aConferir: true },
   ],
+  // Tabela 4 (p. 44) da Embrapa Café (2022), fonte Guimarães et al. (1999): limites de P disponível por argila ou P-rem.
+  // Cada lista: P abaixo do 1º = muito baixo; até o 2º baixo; até o 3º médio; até o 4º bom; acima = muito bom.
+  classificacaoP: {
+    extrator: 'mehlich1',
+    porPrem: [
+      { rotulo: '0–4 mg/L', min: 0, max: 4, limites: [2.3, 3.2, 4.5, 6.8] },
+      { rotulo: '4–10 mg/L', min: 4, max: 10, limites: [3.0, 4.5, 6.2, 9.4] },
+      { rotulo: '10–19 mg/L', min: 10, max: 19, limites: [4.5, 6.2, 8.5, 13.1] },
+      { rotulo: '19–30 mg/L', min: 19, max: 30, limites: [6.0, 8.5, 11.9, 18.0] },
+      { rotulo: '30–44 mg/L', min: 30, max: 44, limites: [8.3, 11.9, 16.4, 24.8] },
+      { rotulo: '44–60 mg/L', min: 44, max: 60, maxInclusivo: true, limites: [11.3, 16.4, 22.5, 33.8] },
+    ],
+    porArgila: [
+      { rotulo: '0–15%', min: 0, max: 15, limites: [7.5, 15.0, 22.5, 33.8] },
+      { rotulo: '15–35%', min: 15, max: 35, limites: [5.0, 9.0, 15.0, 22.5] },
+      { rotulo: '35–60%', min: 35, max: 60, limites: [3.0, 6.0, 9.0, 13.5] },
+      { rotulo: '60–100%', min: 60, max: 100, maxInclusivo: true, limites: [1.9, 4.0, 6.0, 9.0] },
+    ],
+    fonte: FONTE_P,
+    observacao:
+      'Usa o P-rem quando o laudo traz; senão, a argila (escolha do sistema, a confirmar com o Salmo). O cabeçalho da fonte diz "Teor de P-rem no solo (mg/dm³)", mas os valores são do P disponível (Mehlich-1).',
+  },
   tabelas: [
     {
       id: 'n-producao',
@@ -87,7 +111,7 @@ export const quintaAproximacaoMG: ConfigMetodo = {
       ],
       fonte: FONTE_N,
       observacao:
-        'Os limites exatos entre faixas (ex.: 25 a 26 g/kg na folha) e qual coluna usar sem análise foliar estão a conferir com o Salmo.',
+        'Os limites exatos entre faixas (ex.: 25 a 26 g/kg na folha) e qual coluna usar sem análise foliar estão a conferir com o Salmo. A Tabela 3 da Embrapa Café (2022) traz só uma coluna de N, igual à de N na folha abaixo de 25 g/kg.',
       aConferir: true,
     },
     {
@@ -106,7 +130,7 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         ],
       },
       colunas: {
-        // A classe de P depende de argila ou P-rem; as faixas de classificação ainda serão cadastradas.
+        // A classe de P vem de classificacaoP (argila ou P-rem), ou da escolha do técnico.
         variavel: 'Classe de P no solo (índice: 0 muito baixo … 4 muito bom)',
         faixas: [
           { rotulo: 'Muito baixo', min: 0, max: 1 },
@@ -121,12 +145,13 @@ export const quintaAproximacaoMG: ConfigMetodo = {
         [40, 30, 20, 0, 0],
         [50, 40, 25, 0, 0],
         [60, 50, 30, 15, 0],
-        [70, 55, 35, 18, 0],
-        [80, 60, 40, 20, 0],
+        // Corrigido em 18/12/2026 pela Tabela 4 (p. 44): antes 55 e 60 na coluna "Baixo".
+        [70, 60, 35, 18, 0],
+        [80, 70, 40, 20, 0],
       ],
       fonte: FONTE_P,
-      observacao: 'Faixas de classificação de P por argila/P-rem ainda não cadastradas.',
-      aConferir: true,
+      observacao:
+        '"---" na fonte = sem dose (0). A classe de P sai do P-rem ou da argila (Tabela 4); o técnico pode trocar.',
     },
     {
       id: 'k2o-producao',
@@ -152,10 +177,17 @@ export const quintaAproximacaoMG: ConfigMetodo = {
           { rotulo: '> 200', min: 200, max: null },
         ],
       },
-      // Números ainda NÃO conferidos no livro ou na planilha do Salmo.
-      valores: Array.from({ length: 6 }, () => [null, null, null, null]),
-      fonte: 'Guimarães et al. (1999) – a conferir',
-      aConferir: true,
+      // Conferido em 18/12/2026 no print da Tabela 3 (p. 43) enviado pelo Hudson. "---" na fonte = sem dose (0).
+      valores: [
+        [200, 150, 100, 0],
+        [250, 190, 125, 0],
+        [300, 225, 150, 0],
+        [350, 260, 175, 50],
+        [400, 300, 200, 75],
+        [450, 340, 225, 100],
+      ],
+      fonte: FONTE_K,
+      observacao: '"---" na fonte (K acima de 200 mg/dm³ e produtividade até 40 sc/ha) = sem dose de K₂O.',
     },
   ],
   parcelamento: {

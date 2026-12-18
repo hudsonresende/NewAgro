@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
+import { classificarP } from '@/engine/classeP'
 import { gerarRecomendacao, type ItemRecomendacao, type ParametrosRecomendacao } from '@/engine/recomendacao'
 import { formatarNumero } from '@/lib/utils'
 
@@ -46,6 +47,8 @@ export function Recomendacao() {
 
   if (!ctx || !analise || !resultado || !metodo) return <EstadoVazio titulo="Carregando…" />
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
+  const autoP = classificarP(metodo, analise)
+  const classePAuto = autoP.classe === null ? null : `${autoP.rotulo.toLowerCase()} (pelo ${autoP.base})`
   if (!pode('ver', 'recomendacao', alvo)) return <EstadoVazio titulo="Sem permissão para ver esta recomendação" />
 
   async function gerarRelatorio() {
@@ -87,6 +90,7 @@ export function Recomendacao() {
             produtos={produtos}
             prodCadastro={ctx.talhao.produtividadeEsperadaScHa}
             teorP={analise.camada0a20.P}
+            classePAuto={classePAuto}
             parte="principais"
           />
         </CardContent>
@@ -159,6 +163,7 @@ export function Recomendacao() {
         produtos={produtos}
         prodCadastro={ctx.talhao.produtividadeEsperadaScHa}
         teorP={analise.camada0a20.P}
+        classePAuto={classePAuto}
       />
 
       {resultado.interpretacao.length > 0 && (

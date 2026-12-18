@@ -5,6 +5,7 @@ import type { ConfigMetodo } from '@/engine/tipos'
 import { lembrarProdutos, produtosSalvos } from '@/lib/preferencias'
 import { formatarNumero } from '@/lib/utils'
 import { PARAMETROS_INICIAIS } from '@/engine/recomendacao'
+import { ROTULOS_CLASSE_P } from '@/engine/classeP'
 
 /** Parâmetros iniciais da tela, com os produtos escolhidos por último neste aparelho. */
 export function parametrosIniciais(): ParametrosRecomendacao {
@@ -14,7 +15,6 @@ export function parametrosIniciais(): ParametrosRecomendacao {
   } as ParametrosRecomendacao
 }
 
-const CLASSES_P = ['Muito baixo', 'Baixo', 'Médio', 'Bom', 'Muito bom']
 
 /**
  * Parâmetros da recomendação: mostra apenas o que o método usa.
@@ -31,6 +31,7 @@ export function CamposParametros({
   produtos,
   prodCadastro,
   teorP,
+  classePAuto,
 }: {
   metodo: ConfigMetodo
   metodos: ConfigMetodo[]
@@ -40,6 +41,8 @@ export function CamposParametros({
   produtos: Produto[]
   prodCadastro: number | null
   teorP: number | null
+  /** Classe de P que o método dá sozinho (texto para a opção "Automática"); null = não classifica. */
+  classePAuto?: string | null
   parte?: 'principais' | 'produtos' | 'tudo'
   /** Na tabela por talhão a produção é digitada na linha de cada talhão. */
   ocultarProducao?: boolean
@@ -94,7 +97,7 @@ export function CamposParametros({
             <CampoSelecao
               rotulo={`Classe de P (P = ${formatarNumero(teorP, 0)} mg/dm³)`}
               valor={params.classeP === null ? '' : String(params.classeP)}
-              opcoes={[['', 'Escolher…'], ...CLASSES_P.map((c, i) => [String(i), c] as [string, string])]}
+              opcoes={[['', classePAuto ? `Automática: ${classePAuto}` : 'Escolher…'], ...ROTULOS_CLASSE_P.map((c, i) => [String(i), c] as [string, string])]}
               aoMudar={(v) => setParams({ ...params, classeP: v === '' ? null : Number(v) })}
             />
           )}

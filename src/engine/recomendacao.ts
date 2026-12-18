@@ -7,6 +7,7 @@
  */
 import { teorEm } from '@/domain/laudo'
 import type { AnaliseSolo, Produto, Talhao } from '@/domain/types'
+import { classificarP, ROTULOS_CLASSE_P } from './classeP'
 import { calcularDerivados } from './derivados'
 import { interpretarSolo, type ResultadoInterpretacao } from './interpretacao'
 import { consultarTabela } from './tabela'
@@ -20,7 +21,7 @@ export interface ParametrosRecomendacao {
   modoCalcario: ModoAplicacaoCalcario
   /** Teor de N na folha (g/kg); null = sem análise foliar. */
   nFoliar: number | null
-  /** Classe de P escolhida pelo técnico (0 muito baixo … 4 muito bom) enquanto as faixas não estão cadastradas. */
+  /** Classe de P escolhida pelo técnico (0 muito baixo … 4 muito bom); null = a do método, pela argila ou P-rem. */
   classeP: number | null
   /** Produto usado para cada nutriente. */
   produtoN: string
@@ -285,33 +286,44 @@ export function gerarRecomendacao(
   if (regraP2O5) itens.push(itemBalanco(regraP2O5, params.produtoP ?? undefined, 'P2O5', false))
   else {
     const tabP = metodo.tabelas.find((t) => t.id === 'p-producao')
-    const consP = emProducao && tabP && params.classeP !== null ? consultarTabela(tabP, prod!, params.classeP + 0.5) : undefined
+    // Classe de P: a escolhida pelo técnico vale; sem escolha, a automática (argila ou P-rem).
+    const auto = classificarP(metodo, analise)
+    const manual = params.classeP !== null
+    const classeP = manual ? params.classeP : auto.classe
+    const consP = emProducao && tabP && classeP !== null ? consultarTabela(tabP, prod!, classeP + 0.5) : undefined
     const doseP = consP?.valor ?? null
+    const passoTabela: Passo | undefined = tabP && {
+      id: 'tabela-p',
+      titulo: tabP.titulo,
+      formula: `Tabela: ${tabP.linhas.variavel} × classe de P`,
+      entradas: { 'Produtividade (sc/ha)': prod, 'P no solo (mg/dm³)': analise.camada0a20.P },
+      resultado: doseP,
+      unidade: tabP.unidade,
+      explicacao: consP
+        ? `Com P "${consP.rotuloColuna}" no solo e ${consP.rotuloLinha} sc/ha esperadas, a tabela indica ${doseP} kg de P₂O₅ por hectare. Solo mais pobre em fósforo pede mais adubo.`
+        : 'Não foi possível consultar a tabela.',
+      fonte: tabP.fonte,
+      aConferir: tabP.aConferir,
+    }
+    const passosP = [!manual && auto.classe !== null ? auto.passo : undefined, passoTabela].filter(Boolean) as Passo[]
+    const observacaoP = manual
+      ? `Classe de P escolhida pelo técnico: ${ROTULOS_CLASSE_P.at(params.classeP!)}${auto.classe !== null ? ` (pelo ${auto.base} seria ${auto.rotulo.toLowerCase()})` : ''}.`
+      : auto.classe !== null
+        ? `Classe de P pelo ${auto.base}: ${auto.rotulo.toLowerCase()}. O técnico pode trocar.`
+        : undefined
     itens.push(
       itemNutriente({
         id: 'P2O5',
         titulo: 'Fósforo (P₂O₅)',
         dose: doseP,
         unidade: 'kg P₂O₅/ha/ano',
-        semDado: !emProducao ? semTabela : 'Escolha a classe de P do solo (as faixas por argila/P-rem ainda não estão cadastradas).',
-        passo: tabP && {
-          id: 'tabela-p',
-          titulo: tabP.titulo,
-          formula: `Tabela: ${tabP.linhas.variavel} × classe de P`,
-          entradas: { 'Produtividade (sc/ha)': prod, 'P no solo (mg/dm³)': analise.camada0a20.P },
-          resultado: doseP,
-          unidade: tabP.unidade,
-          explicacao: consP
-            ? `Com P "${consP.rotuloColuna}" no solo e ${consP.rotuloLinha} sc/ha esperadas, a tabela indica ${doseP} kg de P₂O₅ por hectare. Solo mais pobre em fósforo pede mais adubo.`
-            : 'Não foi possível consultar a tabela.',
-          fonte: tabP.fonte,
-          aConferir: true,
-        },
+        semDado: !emProducao ? semTabela : `${auto.classe === null ? auto.motivo : ''} Escolha a classe de P do solo.`.trim(),
+        passos: passosP,
         produtoId: params.produtoP ?? undefined,
         garantia: 'P2O5',
         parcelar: false,
-        tabelaAConferir: true,
-        observacao: 'A classe de P foi escolhida pelo técnico; a classificação automática por argila/P-rem será cadastrada.',
+        tabelaAConferir: (tabP ? !!tabP.aConferir : true) || (!manual && auto.classe !== null && !!metodo.classificacaoP?.aConferir),
+        observacao: observacaoP,
       }),
     )
   }
@@ -342,13 +354,15 @@ export function gerarRecomendacao(
           entradas: { 'Produtividade (sc/ha)': prod, 'K no solo (mg/dm³)': kSolo },
           resultado: doseK,
           unidade: tabK.unidade,
-          explicacao: 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
+          explicacao: consK && doseK !== null
+            ? `Com K de ${consK.rotuloColuna} mg/dm³ no solo e ${consK.rotuloLinha} sc/ha esperadas, a tabela indica ${doseK} kg de K₂O por hectare. Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.`
+            : 'Quanto mais café se espera colher, mais potássio; quanto mais K o solo já tem, menos é preciso.',
           fonte: tabK.fonte,
-          aConferir: true,
+          aConferir: tabK.aConferir,
         },
         produtoId: params.produtoK,
         garantia: 'K2O',
-        tabelaAConferir: true,
+        tabelaAConferir: tabK ? !!tabK.aConferir : true,
         observacao: tabK?.observacao,
       }),
     )

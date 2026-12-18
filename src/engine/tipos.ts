@@ -13,6 +13,8 @@ export interface Passo {
   formula: string
   entradas: Record<string, number | null>
   resultado: number | null
+  /** Resultado em palavras, quando não é um número (ex.: a classe de P). Substitui o número na tela. */
+  resultadoTexto?: string
   unidade: string
   /** Texto simples para o produtor. */
   explicacao: string
@@ -41,6 +43,29 @@ export interface TabelaDuasEntradas {
   fonte: string
   observacao?: string
   aConferir?: boolean
+}
+
+/** Limites de P disponível (mg/dm³) para uma faixa de argila ou de P-rem. */
+export interface LimitesClasseP {
+  rotulo: string
+  /** Faixa da variável de referência (argila em % ou P-rem em mg/L). min inclusivo, max exclusivo; null = sem limite. */
+  min: number | null
+  max: number | null
+  /** true = o max entra nesta faixa (última faixa da tabela). */
+  maxInclusivo?: boolean
+  /** P abaixo de [0] = muito baixo; até [1] baixo; até [2] médio; até [3] bom; acima de [3] = muito bom. */
+  limites: [number, number, number, number]
+}
+
+/** Classificação automática do P do solo (índice 0 muito baixo … 4 muito bom), por P-rem ou por argila. */
+export interface ClassificacaoP {
+  /** Extrator do P a que os limites se referem; laudo com outro extrator não é classificado. */
+  extrator: 'mehlich1' | 'resina'
+  porPrem: LimitesClasseP[]
+  porArgila: LimitesClasseP[]
+  fonte: string
+  aConferir?: boolean
+  observacao?: string
 }
 
 export const CLASSES = ['muito-baixo', 'baixo', 'medio', 'bom', 'alto'] as const
@@ -99,6 +124,8 @@ export interface ConfigMetodo {
   /** Classes de cada nutriente. Lista vazia de faixas = ainda não cadastrado. */
   interpretacao: Interpretacao[]
   tabelas: TabelaDuasEntradas[]
+  /** Classes de P pelo P-rem ou pela argila; a classe é a coluna da tabela "p-producao". O técnico pode trocar. */
+  classificacaoP?: ClassificacaoP
   /** Regras de balanço (repor o solo até um teor alvo + repor o que a lavoura exporta). Têm prioridade sobre as tabelas. */
   balancos?: RegraBalanco[]
   /** null = o método não define parcelamento. */

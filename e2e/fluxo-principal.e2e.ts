@@ -30,7 +30,9 @@ test('técnico vai do início ao relatório do produtor', async ({ page }) => {
   await expect(resumo.getByRole('row', { name: /Nitrogênio/ })).toContainText('220 kg N/ha/ano')
   await expect(resumo.getByRole('row', { name: /Nitrogênio/ })).toContainText('489 kg/ha de Ureia')
   await expect(resumo.getByRole('row', { name: /Fósforo/ })).toContainText('25 kg')
-  await expect(resumo.getByRole('row', { name: /Potássio/ })).toContainText('a conferir')
+  // K 90 mg/dm³ (classe 60–120) e 35 sc/ha → 225 kg K₂O (Tabela 3, Embrapa Café 2022); KCl 60%: 225 ÷ 0,6 = 375 kg/ha
+  await expect(resumo.getByRole('row', { name: /Potássio/ })).toContainText('225 kg K₂O/ha/ano')
+  await expect(resumo.getByRole('row', { name: /Potássio/ })).not.toContainText('a conferir')
 
   // De onde sai o número
   await page.getByRole('button', { name: /De onde sai esse número/ }).first().click()
@@ -41,7 +43,9 @@ test('técnico vai do início ao relatório do produtor', async ({ page }) => {
   await expect(page).toHaveURL(/\/r\//)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Adubação do café')
   await expect(page.getByText('120 g por planta')).toBeVisible()
-  await expect(page.getByText('Em definição com seu técnico.')).toBeVisible()
+  // KCl: 375 kg/ha × 1000 ÷ 4.082 plantas/ha = 91,9 → 92 g por planta; 375 × 4,5 ha = 1.687,5 → 1.688 kg no talhão
+  await expect(page.getByText('92 g por planta')).toBeVisible()
+  await expect(page.getByText(/1\.688 kg no talhão/)).toBeVisible()
   await page.getByRole('button', { name: /Por que essa quantidade/ }).first().click()
   await expect(page.getByText('Necessidade de calagem (NC)')).toBeVisible()
 
