@@ -97,9 +97,11 @@ test('assistente lança a aplicação e corrige a entrada no estoque, mas não p
   await page.goto('/produtores/p1/plano?safra=2026%2F27')
   await entrarComo(page, 'Assistente C')
 
-  await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Editar o planejado' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Excluir/ })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Marcar como aplicada' }).click()
+  await expect(page.getByRole('button', { name: /Copiar plano/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Registrar aplicação' }).click()
+  await page.getByRole('dialog', { name: /Registrar aplicação/ }).getByRole('button', { name: 'Confirmar aplicação' }).click()
   await expect(page.getByText(/aplicada em/)).toBeVisible()
 
   // Entrada de 500 kg de Ureia, corrigida para 450 kg

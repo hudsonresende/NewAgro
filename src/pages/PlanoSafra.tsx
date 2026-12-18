@@ -20,7 +20,7 @@ import { anoInicioSafra, SAFRA_ATUAL, safrasDoSeletor, somarSafras } from '@/dom
 import type { ExecucaoOperacao, OperacaoPlano, Produto } from '@/domain/types'
 import { copiarPlano, reais, validarOperacao, type RascunhoOperacao } from '@/engine/planoSafra'
 import { usePlano } from '@/data/usePlano'
-import { cn, formatarNumero, qtd } from '@/lib/utils'
+import { cn, dataBR, formatarNumero, qtd } from '@/lib/utils'
 
 /** Nomes de operação usados na planilha do Salmo (sugestões; o técnico pode digitar outro). */
 const SUGESTOES_OPERACAO = ['Pós colheita', 'Pré florada', 'Pós florada', 'Pulverização', 'Adubação de solo', 'Herbicida', 'Calagem', 'Gessagem']
