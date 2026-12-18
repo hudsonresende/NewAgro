@@ -68,20 +68,22 @@ export function ResumoInterpretacao({ itens }: { itens: Interpretacao[] }) {
   return (
     <div>
       <h3 className="mb-1 font-medium">Interpretação do solo (0–20 cm)</h3>
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col gap-2 text-sm">
         {itens.map((it) => (
-          <li key={it.variavel} className="flex flex-wrap items-center gap-2">
-            <span className="w-28">{it.nome}</span>
-            {it.faixas.length === 0 ? (
-              <span className="text-texto-suave">sem faixa cadastrada</span>
-            ) : (
-              it.faixas.map((f, k) => (
-                <Badge key={k} variant={f.classe}>
-                  {ROTULO_CLASSE[f.classe]} {f.min === null ? `< ${f.max ?? '∞'}` : f.max === null ? `≥ ${f.min}` : `${f.min}–${f.max}`}
-                </Badge>
-              ))
-            )}
-            {it.aConferir && <AConferir motivo={it.observacao} />}
+          <li key={it.variavel} className="grid grid-cols-[7.5rem_1fr] items-start gap-2 md:grid-cols-[11rem_1fr]">
+            <span>{it.nome}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {it.faixas.length === 0 ? (
+                <span className="text-texto-suave">sem faixa cadastrada</span>
+              ) : (
+                it.faixas.map((f, k) => (
+                  <Badge key={k} variant={f.classe}>
+                    {ROTULO_CLASSE[f.classe]} {f.min === null ? `< ${f.max ?? '∞'}` : f.max === null ? `≥ ${f.min}` : `${f.min}–${f.max}`}
+                  </Badge>
+                ))
+              )}
+              {it.aConferir && <AConferir motivo={it.observacao} />}
+            </span>
           </li>
         ))}
       </ul>

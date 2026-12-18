@@ -7,6 +7,7 @@ import { AConferir, Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoTexto } from '@/components/ui/input'
+import { Definicoes } from '@/components/ui/definicoes'
 import { EmptyState, PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { EditorInterpretacao, ResumoInterpretacao } from '@/components/EditorInterpretacao'
@@ -73,32 +74,52 @@ function VisualizarMetodo({ m }: { m: ConfigMetodo }) {
       <PageHeader titulo={m.nome} descricao={`${m.regiao} · ${m.fonte}`} voltar="/metodos" />
       <Card>
         <CardContent className="flex flex-col gap-6 pt-4">
-          <div className="grid gap-2 text-sm md:grid-cols-2">
-            <p>
-              <strong>Calagem:</strong> saturação por bases,{' '}
-              {m.calagem.v2PorCTC?.length ? `V% alvo pela CTC (${m.calagem.v2PorCTC.map(textoFaixaV2).join('; ')})` : `V% alvo ${m.calagem.v2}%`}
-              {m.calagem.usaModoAplicacao !== false
-                ? ` · p: superfície ${m.calagem.fatorP.superficie}, 20 cm ${m.calagem.fatorP.incorporado20cm}, 30 cm ${m.calagem.fatorP.incorporado30cm}`
-                : ' · sem fator de profundidade'}
-              {m.calagem.usaPRNT === false && ' · sem correção por PRNT'} {m.calagem.aConferir && <AConferir motivo={m.calagem.observacao} />}
-            </p>
-            <p>
-              <strong>Gessagem (20–40 cm):</strong>{' '}
-              {m.gessagem
-                ? `Ca ≤ ${m.gessagem.gatilhos.caMax} ou Al ≥ ${m.gessagem.gatilhos.alMin} ou m ≥ ${m.gessagem.gatilhos.mMin}%; dose = ${m.gessagem.fracaoDaNC * 100}% da NC`
-                : 'o método não recomenda gesso'}
-            </p>
-            <p>
-              <strong>Parcelamento:</strong>{' '}
-              {m.parcelamento ? (
-                <>
-                  {m.parcelamento.percentuais.join('% + ')}% · {m.parcelamento.epoca} {m.parcelamento.aConferir && <AConferir motivo={m.parcelamento.fonte} />}
-                </>
-              ) : (
-                'o método não define'
-              )}
-            </p>
-          </div>
+          <Definicoes
+            itens={[
+              {
+                rotulo: 'Calagem',
+                valor: (
+                  <div className="flex flex-col gap-1.5">
+                    <p>
+                      Saturação por bases{m.calagem.v2PorCTC?.length ? ', V% alvo pela CTC (T):' : `, V% alvo ${m.calagem.v2}%`}{' '}
+                      {m.calagem.aConferir && <AConferir motivo={m.calagem.observacao} />}
+                    </p>
+                    {!!m.calagem.v2PorCTC?.length && (
+                      <ul className="flex flex-wrap gap-1.5" aria-label="V% alvo por faixa de CTC">
+                        {m.calagem.v2PorCTC.map((f, i) => (
+                          <li key={i} className="rounded-md border border-borda bg-fundo px-2 py-0.5 tabular-nums">
+                            {textoFaixaV2(f)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="text-texto-suave">
+                      {m.calagem.usaModoAplicacao !== false
+                        ? `Fator p: superfície ${m.calagem.fatorP.superficie} · 20 cm ${m.calagem.fatorP.incorporado20cm} · 30 cm ${m.calagem.fatorP.incorporado30cm}`
+                        : 'Sem fator de profundidade'}
+                      {m.calagem.usaPRNT === false && ' · sem correção por PRNT'}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                rotulo: 'Gessagem (20–40 cm)',
+                valor: m.gessagem
+                  ? `Ca ≤ ${m.gessagem.gatilhos.caMax} ou Al ≥ ${m.gessagem.gatilhos.alMin} ou m ≥ ${m.gessagem.gatilhos.mMin}%; dose = ${m.gessagem.fracaoDaNC * 100}% da NC`
+                  : 'o método não recomenda gesso',
+              },
+              {
+                rotulo: 'Parcelamento',
+                valor: m.parcelamento ? (
+                  <>
+                    {m.parcelamento.percentuais.join('% + ')}% · {m.parcelamento.epoca} {m.parcelamento.aConferir && <AConferir motivo={m.parcelamento.fonte} />}
+                  </>
+                ) : (
+                  'o método não define'
+                ),
+              },
+            ]}
+          />
           {(m.interpretacao ?? []).length > 0 && <ResumoInterpretacao itens={m.interpretacao ?? []} />}
           {(m.balancos ?? []).length > 0 && <TabelaBalancos regras={m.balancos!} />}
           {m.tabelas.map((t) => (
