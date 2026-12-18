@@ -40,7 +40,7 @@ export function EditorItens({
         const e = estoque.find((x) => x.produto.id === item.produtoId)
         return (
           <div key={n} role="group" aria-label={`Produto ${n + 1}`} className="flex flex-col gap-1">
-            <div className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_8rem_auto] items-end gap-2">
               <CampoSelecao
                 rotulo="Produto"
                 valor={item.produtoId}
