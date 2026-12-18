@@ -67,7 +67,7 @@ function Opcoes({ aoEscolher, aoIr }: { aoEscolher: (p: Passo) => void; aoIr: ()
         />
       )}
       {dados.fazendas.length > 0 && <Linha icone={<MapPinned />} titulo="Novo talhão" texto="Numa fazenda já cadastrada" aoClicar={() => aoEscolher('talhao')} />}
-      {nada && <li className="px-5 py-4 text-sm text-texto-suave">Você não tem permissão para criar cadastros nesta empresa.</li>}
+      {nada && <li className="px-5 py-4 text-apoio text-texto-suave">Você não tem permissão para criar cadastros nesta empresa.</li>}
     </ul>
   )
 }
@@ -100,7 +100,7 @@ function Escolher({ tipo, aoIr }: { tipo: 'analise' | 'talhao'; aoIr: () => void
             }}
           />
         ))}
-        {filtrados.length === 0 && <li className="px-5 py-4 text-sm text-texto-suave">Nada encontrado com esse filtro.</li>}
+        {filtrados.length === 0 && <li className="px-5 py-4 text-apoio text-texto-suave">Nada encontrado com esse filtro.</li>}
       </ul>
     </div>
   )
@@ -113,7 +113,7 @@ function Linha({ icone, titulo, texto, aoClicar }: { icone?: ReactNode; titulo: 
         {icone && <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca-700 [&_svg]:size-5">{icone}</span>}
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{titulo}</span>
-          <span className="block truncate text-sm text-texto-suave">{texto}</span>
+          <span className="block truncate text-apoio text-texto-suave">{texto}</span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-texto-suave" />
       </button>

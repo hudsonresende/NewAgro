@@ -11,7 +11,7 @@ test('abre como o Salmo, só com os dois produtores das planilhas', async ({ pag
   await expect(page.getByText(/Consultoria do Salmo · safra/)).toBeVisible()
   await irPeloMenu(page, 'Produtores')
   const lista = page.getByRole('main').getByRole('link').filter({ hasNotText: /Novo produtor|Voltar/ })
-  await expect(lista).toHaveText(['José Orlando', 'Valdir'])
+  await expect(lista).toHaveText([/^José Orlando/, /^Valdir/]) // no celular a linha também mostra a situação da safra
   // nada dos dados fictícios antigos
   await expect(page.getByText('João Exemplo')).toHaveCount(0)
 })

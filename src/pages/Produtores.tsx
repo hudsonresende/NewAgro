@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronRight, FileText, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
+import { Users, CalendarDays, Check, ChevronRight, FileText, FlaskConical, Layers, MapPin, Pencil, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -7,7 +7,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { StatusChip } from '@/components/ui/status-chip'
+import { ListaOuTabela, type Coluna } from '@/components/ui/tabela'
+import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -17,14 +20,53 @@ import { TotalSafra } from '@/components/TotalSafra'
 import { totalDaFazenda } from '@/engine/totalFazenda'
 
 
+/** Resumo da carteira para a lista: fazendas, talhões e talhões sem análise na safra atual, por produtor. */
+async function carregarCarteira(empresaId: string) {
+  const [produtores, fazendas, talhoes, analises] = await Promise.all([
+    repositorio.listarProdutores(empresaId),
+    repositorio.listarFazendas(empresaId),
+    repositorio.listarTalhoes(empresaId),
+    repositorio.listarAnalises(empresaId),
+  ])
+  const produtorDaFazenda = new Map(fazendas.map((f) => [f.id, f.produtorId]))
+  const comAnalise = new Set(analises.filter((a) => a.safra === SAFRA_ATUAL).map((a) => a.talhaoId))
+  return produtores.map((p) => {
+    const meus = talhoes.filter((t) => produtorDaFazenda.get(t.fazendaId) === p.id)
+    return {
+      produtor: p,
+      fazendas: fazendas.filter((f) => f.produtorId === p.id).length,
+      talhoes: meus.length,
+      semAnalise: meus.filter((t) => !comAnalise.has(t.id)).length,
+    }
+  })
+}
+
+function SituacaoDaSafra({ semAnalise, talhoes }: { semAnalise: number; talhoes: number }) {
+  if (talhoes === 0) return <StatusChip tom="neutro">sem talhões</StatusChip>
+  if (semAnalise === 0) return <StatusChip tom="resolvido">análises em dia</StatusChip>
+  return <StatusChip tom="espera">{semAnalise === 1 ? '1 talhão sem análise' : `${semAnalise} talhões sem análise`}</StatusChip>
+}
+
 export function Produtores() {
-  const { empresa } = useSessao()
+  const { empresa, usuarios } = useSessao()
   const pode = usePode()
   const [busca, setBusca] = useState('')
-  const { dados = [], carregando } = useConsulta(() => repositorio.listarProdutores(empresa.id), [empresa.id])
+  const { dados = [], carregando } = useConsulta(() => carregarCarteira(empresa.id), [empresa.id])
   const visiveis = dados
-    .filter((p) => pode('ver', 'produtor', { empresaId: p.empresaId, tecnicoId: p.tecnicoId }))
-    .filter((p) => !busca || `${p.nome} ${p.municipio}`.toLowerCase().includes(busca.toLowerCase()))
+    .filter(({ produtor: p }) => pode('ver', 'produtor', { empresaId: p.empresaId, tecnicoId: p.tecnicoId }))
+    .filter(({ produtor: p }) => !busca || `${p.nome} ${p.municipio}`.toLowerCase().includes(busca.toLowerCase()))
+  // A coluna Técnico só aparece para quem vê a carteira de mais de um técnico (admin da empresa).
+  const variosTecnicos = new Set(visiveis.map((x) => x.produtor.tecnicoId)).size > 1
+  const nomeTecnico = (id: string) => usuarios.find((u) => u.id === id)?.nome ?? '–'
+  type Linha = (typeof visiveis)[number]
+  const colunas: Coluna<Linha>[] = [
+    { titulo: 'Produtor', celula: (x) => x.produtor.nome, ordenar: (x) => x.produtor.nome },
+    { titulo: 'Município', celula: (x) => localDoProdutor(x.produtor) || '–', ordenar: (x) => localDoProdutor(x.produtor) },
+    { titulo: 'Fazendas', celula: (x) => x.fazendas, ordenar: (x) => x.fazendas, numero: true },
+    { titulo: 'Talhões', celula: (x) => x.talhoes, ordenar: (x) => x.talhoes, numero: true },
+    { titulo: `Safra ${SAFRA_ATUAL}`, celula: (x) => <SituacaoDaSafra {...x} />, ordenar: (x) => x.semAnalise },
+    ...(variosTecnicos ? [{ titulo: 'Técnico', celula: (x: Linha) => nomeTecnico(x.produtor.tecnicoId), ordenar: (x: Linha) => nomeTecnico(x.produtor.tecnicoId), aPartirDe: 'xl' as const }] : []),
+  ]
 
   return (
     <>
@@ -41,23 +83,39 @@ export function Produtores() {
         }
       />
       <Input className="mb-3" placeholder="Filtrar por nome ou município" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Filtrar produtores" />
-      {!carregando && visiveis.length === 0 && <EmptyState titulo="Nenhum produtor encontrado" descricao="Confira o filtro ou cadastre um novo produtor." />}
+      {!carregando && visiveis.length === 0 && (
+        <EstadoVazio
+          icone={Users}
+          titulo={busca ? 'Nenhum produtor com esse filtro' : 'Nenhum produtor na carteira'}
+          descricao={busca ? 'Confira o nome ou o município digitado.' : 'Cadastre o primeiro produtor para lançar análises e recomendações.'}
+          acao={
+            !busca && (
+              <Permitido acao="criar" recurso="produtor">
+                <Link to="/produtores/novo" className={buttonVariants()}>
+                  <Plus /> Novo produtor
+                </Link>
+              </Permitido>
+            )
+          }
+        />
+      )}
       {visiveis.length > 0 && (
-        <Card className="divide-y divide-borda">
-          {visiveis.map((p) => (
-            <Link key={p.id} to={`/produtores/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
-              <div>
-                <p className="font-medium">{p.nome}</p>
-                {localDoProdutor(p) && (
-                  <p className="flex items-center gap-1 text-sm text-texto-suave">
-                    <MapPin className="size-3" /> {localDoProdutor(p)}
-                  </p>
-                )}
-              </div>
-              <ChevronRight className="size-4 text-texto-suave" />
-            </Link>
-          ))}
-        </Card>
+        <ListaOuTabela
+          rotulo="Produtores"
+          itens={visiveis}
+          chave={(x) => x.produtor.id}
+          para={(x) => `/produtores/${x.produtor.id}`}
+          colunas={colunas}
+          linhaCelular={(x) => ({
+            titulo: x.produtor.nome,
+            texto: localDoProdutor(x.produtor) && (
+              <span className="flex items-center gap-1">
+                <MapPin className="size-3" /> {localDoProdutor(x.produtor)}
+              </span>
+            ),
+            fim: x.semAnalise > 0 ? <SituacaoDaSafra {...x} /> : undefined,
+          })}
+        />
       )}
     </>
   )
@@ -79,7 +137,7 @@ export function validarProdutor(f: { nome: string; municipio: string; uf: string
 export function NovoProdutor() {
   const { empresa, usuario } = useSessao()
   const pode = usePode()
-  if (!pode('criar', 'produtor')) return <EmptyState titulo="Sem permissão para cadastrar produtores" />
+  if (!pode('criar', 'produtor')) return <EstadoVazio titulo="Sem permissão para cadastrar produtores" />
   return <FormProdutor titulo="Novo produtor" inicial={{ id: crypto.randomUUID(), empresaId: empresa.id, nome: '', municipio: '', uf: '', tecnicoId: usuario.id }} />
 }
 
@@ -89,8 +147,8 @@ export function EditarProdutor() {
   const pode = usePode()
   const { dados: produtor, carregando } = useConsulta(() => repositorio.obterProdutor(empresa.id, produtorId), [empresa.id, produtorId])
   if (carregando) return null
-  if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
-  if (!pode('editar', 'produtor', { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId })) return <EmptyState titulo="Sem permissão para editar este produtor" />
+  if (!produtor) return <EstadoVazio titulo="Produtor não encontrado" />
+  if (!pode('editar', 'produtor', { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId })) return <EstadoVazio titulo="Sem permissão para editar este produtor" />
   return <FormProdutor key={produtor.id} titulo="Editar produtor" inicial={produtor} />
 }
 
@@ -168,9 +226,9 @@ export function ProdutorDetalhe() {
   const { dialogo } = useAvisoAoSair(novaFazenda.trim() !== '')
 
   if (carregando) return null
-  if (!produtor) return <EmptyState titulo="Produtor não encontrado" />
+  if (!produtor) return <EstadoVazio titulo="Produtor não encontrado" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
-  if (!pode('ver', 'produtor', alvo)) return <EmptyState titulo="Sem permissão para ver este produtor" />
+  if (!pode('ver', 'produtor', alvo)) return <EstadoVazio titulo="Sem permissão para ver este produtor" />
 
   async function criarFazenda() {
     if (novaFazenda.trim().length < 2) return
@@ -202,7 +260,7 @@ export function ProdutorDetalhe() {
         }
       />
       <div className="flex flex-col gap-4">
-        {fazendas.length === 0 && <EmptyState titulo="Nenhuma fazenda cadastrada" descricao="Cadastre a primeira fazenda abaixo." />}
+        {fazendas.length === 0 && <EstadoVazio titulo="Nenhuma fazenda cadastrada" descricao="Cadastre a primeira fazenda abaixo." />}
         {fazendas.map((f) => (
           <Card key={f.id}>
             <CardHeader>
@@ -233,7 +291,7 @@ export function ProdutorDetalhe() {
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              {talhoes.filter((t) => t.fazendaId === f.id).length === 0 && <p className="text-sm text-texto-suave">Nenhum talhão nesta fazenda.</p>}
+              {talhoes.filter((t) => t.fazendaId === f.id).length === 0 && <p className="text-apoio text-texto-suave">Nenhum talhão nesta fazenda.</p>}
               {talhoes
                 .filter((t) => t.fazendaId === f.id)
                 .map((t) => {
@@ -242,7 +300,7 @@ export function ProdutorDetalhe() {
                     <Link key={t.id} to={`/talhoes/${t.id}`} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-3 py-2 hover:bg-marca-50">
                       <div>
                         <p className="font-medium">{t.nome}</p>
-                        <p className="text-sm text-texto-suave">
+                        <p className="text-apoio text-texto-suave">
                           {t.areaHa.toLocaleString('pt-BR')} ha · {t.especie === 'arabica' ? 'Arábica' : 'Conilon'}
                           {t.anoPlantio && ` · plantio ${t.anoPlantio}`}
                         </p>
@@ -250,7 +308,7 @@ export function ProdutorDetalhe() {
                       <div className="flex flex-wrap items-center justify-end gap-1">
                         <Badge>{ROTULO_FASE[t.fase]}</Badge>
                         {t.irrigado && <Badge variant="alto">Irrigado</Badge>}
-                        {!temAnalise && <Badge variant="alerta">sem análise {SAFRA_ATUAL}</Badge>}
+                        {!temAnalise && <StatusChip tom="espera">sem análise {SAFRA_ATUAL}</StatusChip>}
                         <ChevronRight className="size-4 text-texto-suave" />
                       </div>
                     </Link>

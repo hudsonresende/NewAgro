@@ -16,7 +16,8 @@ import { AConferir } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, CampoTexto } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { DialogoConfirmar, mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -67,9 +68,9 @@ export function LaudoPropriedade() {
   }
 
   if (carregando) return null
-  if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
+  if (!fazenda || !produtor) return <EstadoVazio titulo="Fazenda não encontrada" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
-  if (!pode('criar', 'analise', alvo)) return <EmptyState titulo="Sem permissão para lançar análises" />
+  if (!pode('criar', 'analise', alvo)) return <EstadoVazio titulo="Sem permissão para lançar análises" />
   const preenchidos = talhoes.filter((t) => temValor(digitado[t.id] ?? {}))
 
   async function salvar() {
@@ -127,7 +128,7 @@ export function LaudoPropriedade() {
         />
         <CampoTexto className="min-w-48" rotulo="Laboratório (opcional)" valor={laboratorio} aoMudar={setLaboratorio} />
       </div>
-      {talhoes.length === 0 && <EmptyState titulo="Nenhum talhão nesta fazenda" descricao="Adicione os talhões abaixo: só nome, área e fase, como na planilha." />}
+      {talhoes.length === 0 && <EstadoVazio titulo="Nenhum talhão nesta fazenda" descricao="Adicione os talhões abaixo: só nome, área e fase, como na planilha." />}
       <div className="flex flex-col gap-3">
         {talhoes.map((t) => {
           const d = digitado[t.id] ?? {}
@@ -135,9 +136,9 @@ export function LaudoPropriedade() {
           return (
             <Card key={t.id} role="group" aria-label={`Amostra ${t.nome}`}>
               <CardHeader className="pb-2">
-                <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
+                <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-corpo">
                   {t.nome}
-                  <span className="text-sm font-normal text-texto-suave">
+                  <span className="text-apoio font-normal text-texto-suave">
                     T {formatarNumero(naUnidadeDoLaudo(modelo, der.T), 1)} · V {formatarNumero(der.V, 1)}%
                   </span>
                 </CardTitle>
@@ -219,7 +220,7 @@ function TalhaoRapido({ fazendaId, aoCriar }: { fazendaId: string; aoCriar: () =
           <Plus /> Adicionar talhão
         </Button>
         {erro && (
-          <p role="alert" className="w-full text-sm text-classe-muito-baixo">
+          <p role="alert" className="w-full text-apoio text-classe-muito-baixo">
             {erro}
           </p>
         )}
@@ -272,16 +273,16 @@ export function RecomendacaoPropriedade() {
   )
 
   if (carregando) return null
-  if (!fazenda || !produtor) return <EmptyState titulo="Fazenda não encontrada" />
+  if (!fazenda || !produtor) return <EstadoVazio titulo="Fazenda não encontrada" />
   const alvo = { empresaId: produtor.empresaId, tecnicoId: produtor.tecnicoId }
-  if (!pode('ver', 'recomendacao', alvo)) return <EmptyState titulo="Sem permissão para ver esta recomendação" />
+  if (!pode('ver', 'recomendacao', alvo)) return <EstadoVazio titulo="Sem permissão para ver esta recomendação" />
   const semAmostra = talhoes.filter((t) => !amostras.some((a) => a.talhao.id === t.id))
   const titulo = `Recomendação da fazenda · ${fazenda.nome}`
   if (!metodo || amostras.length === 0)
     return (
       <>
         <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra}`} voltar={`/produtores/${produtor.id}`} />
-        <EmptyState titulo={`Nenhuma análise na safra ${safra}`} descricao="Lance o laudo da fazenda para calcular a recomendação." />
+        <EstadoVazio titulo={`Nenhuma análise na safra ${safra}`} descricao="Lance o laudo da fazenda para calcular a recomendação." />
       </>
     )
   const extratoresMisturados = new Set(amostras.map((a) => a.analise.extratorP ?? 'mehlich1')).size > 1
@@ -327,7 +328,7 @@ export function RecomendacaoPropriedade() {
       {dialogo}
       <PageHeader titulo={titulo} descricao={`${produtor.nome} · safra ${safra} · ${metodo.nome}`} voltar={`/produtores/${produtor.id}`} />
 
-      <div role="group" aria-label="Como recomendar" className="mb-3 inline-flex rounded-lg border border-borda bg-superficie p-1 text-sm">
+      <div role="group" aria-label="Como recomendar" className="mb-3 inline-flex rounded-lg border border-borda bg-superficie p-1 text-apoio">
         {(
           [
             ['talhao', 'Por talhão'],
@@ -338,7 +339,7 @@ export function RecomendacaoPropriedade() {
             key={m}
             aria-pressed={modo === m}
             onClick={() => trocarModo(m)}
-            className={`rounded-md px-3 py-1.5 font-medium ${modo === m ? 'bg-marca-700 text-white' : 'text-texto-suave hover:bg-marca-50'}`}
+            className={`rounded-md px-3 py-1.5 font-medium ${modo === m ? 'bg-marca-700 text-sobre-cor' : 'text-texto-suave hover:bg-marca-50'}`}
           >
             {rotulo}
           </button>
@@ -353,7 +354,7 @@ export function RecomendacaoPropriedade() {
 
       {extratoresMisturados && (
         <Card className="mb-4" role="alert">
-          <CardContent className="pt-4 text-sm text-classe-muito-baixo">
+          <CardContent className="pt-4 text-apoio text-classe-muito-baixo">
             Há laudos com P por resina e por Mehlich-1 nesta safra.{' '}
             {modo === 'media' ? 'Eles não podem entrar na mesma média: lance todos no mesmo modelo.' : 'Confira se o método escolhido serve para todos os talhões.'}
           </CardContent>
@@ -369,7 +370,7 @@ export function RecomendacaoPropriedade() {
       <ConverterEmProduto {...camposComuns} />
 
       {semAmostra.length > 0 && (
-        <p className="mb-4 text-sm text-texto-suave">
+        <p className="mb-4 text-apoio text-texto-suave">
           Sem análise na safra {safra} (fora da recomendação): {semAmostra.map((t) => t.nome).join(', ')}.
         </p>
       )}
@@ -378,7 +379,7 @@ export function RecomendacaoPropriedade() {
         <div className="flex flex-col gap-2">
           {linhas.map((l) => (
             <details key={l.talhao.id} className="rounded-xl border border-borda bg-superficie">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-medium">De onde sai cada número · {l.talhao.nome}</summary>
+              <summary className="cursor-pointer px-4 py-3 text-apoio font-medium">De onde sai cada número · {l.talhao.nome}</summary>
               <div className="grid gap-3 px-4 pb-4 lg:grid-cols-2">
                 {l.resultado.itens.map((i) => (
                   <CartaoItem key={i.id} item={i} />
@@ -460,18 +461,18 @@ function PorTalhao({
           <CardTitle>O que aplicar em cada talhão (por hectare)</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-max text-sm" aria-label="Recomendação por talhão">
+          <table className="w-full min-w-max text-apoio" aria-label="Recomendação por talhão">
             <thead className="text-left align-bottom text-texto-suave">
               <tr>
                 <th className="sticky left-0 z-[1] bg-superficie py-1 pr-3 font-medium">Talhão</th>
                 <th className="py-1 pr-3 font-medium">
                   Produção
-                  <span className="block text-xs font-normal">sc/ha</span>
+                  <span className="block text-legenda font-normal">sc/ha</span>
                 </th>
                 {colunas.map((c) => (
                   <th key={c.id} className="py-1 pr-3 font-medium">
                     {c.titulo}
-                    <span className="block text-xs font-normal">{c.unidade}</span>
+                    <span className="block text-legenda font-normal">{c.unidade}</span>
                   </th>
                 ))}
               </tr>
@@ -481,7 +482,7 @@ function PorTalhao({
                 <tr key={l.talhao.id} className="border-t border-borda">
                   <th scope="row" className="sticky left-0 z-[1] bg-superficie py-2 pr-3 text-left font-medium">
                     {l.talhao.nome}
-                    <span className="block text-xs font-normal text-texto-suave">{l.talhao.areaHa.toLocaleString('pt-BR')} ha</span>
+                    <span className="block text-legenda font-normal text-texto-suave">{l.talhao.areaHa.toLocaleString('pt-BR')} ha</span>
                   </th>
                   <td className="py-2 pr-3">
                     <CampoNumerico
@@ -527,7 +528,7 @@ function PelaMedia({ rec }: { rec: ReturnType<typeof recomendacaoDaPropriedade> 
           <CardTitle>O que aplicar em toda a propriedade</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-max text-sm">
+          <table className="w-full min-w-max text-apoio">
             <thead className="text-left text-texto-suave">
               <tr>
                 <th className="py-1 pr-3 font-medium">Item</th>
@@ -557,8 +558,8 @@ function PelaMedia({ rec }: { rec: ReturnType<typeof recomendacaoDaPropriedade> 
           <CardTitle>Laudo médio ({rec.porTalhao.length} amostras)</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <p className="text-sm">Média de: {rec.porTalhao.map((a) => a.talhao.nome).join(', ')}.</p>
-          <p className="text-sm text-texto-suave">
+          <p className="text-apoio">Média de: {rec.porTalhao.map((a) => a.talhao.nome).join(', ')}.</p>
+          <p className="text-apoio text-texto-suave">
             SB {formatarNumero(naUnidadeDoLaudo(modeloMedia, r.derivados0a20.SB), 2)} · T {formatarNumero(naUnidadeDoLaudo(modeloMedia, r.derivados0a20.T), 2)} {modeloMedia.unidadeIndices} · V{' '}
             {formatarNumero(r.derivados0a20.V, 1)}%
           </p>

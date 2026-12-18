@@ -6,7 +6,7 @@ import { ClassesSolo } from '@/components/ClassesSolo'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import type { ItemRecomendacao } from '@/engine/recomendacao'
@@ -26,7 +26,7 @@ export function RelatorioProdutor() {
   if (!dados)
     return (
       <div className="p-6">
-        <EmptyState titulo="Relatório não encontrado" descricao="No protótipo, o relatório só abre no mesmo aparelho em que foi gerado." />
+        <EstadoVazio titulo="Relatório não encontrado" descricao="No protótipo, o relatório só abre no mesmo aparelho em que foi gerado." />
       </div>
     )
 
@@ -49,20 +49,20 @@ export function RelatorioProdutor() {
           <Link to={`/talhoes/${talhao.id}`} className={buttonVariants({ variant: 'fantasma', tamanho: 'sm' })}>
             <ArrowLeft /> Voltar
           </Link>
-          <span className="hidden text-xs text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
+          <span className="hidden text-legenda text-texto-suave sm:block">Prévia do que o produtor vai ver</span>
           <Button tamanho="sm" onClick={enviar}>
             <Send /> {rec.enviadoEm ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'}
           </Button>
         </div>
       )}
 
-      <header className="px-5 py-6 text-white" style={{ backgroundColor: corMarca }}>
+      <header className="px-5 py-6 text-sobre-cor" style={{ backgroundColor: corMarca }}>
         <div className="mx-auto max-w-2xl">
-          <p className="text-sm opacity-80">{empresaNome}</p>
-          <h1 className="mt-1 text-2xl font-semibold">Adubação do café · {talhao.nome}</h1>
-          <p className="text-sm opacity-90">Safra {r.safra}</p>
-          {r.media && <p className="mt-1 text-sm opacity-90">Dose única da propriedade: média de {r.media.amostras} amostras ({r.media.talhoes.join(', ')})</p>}
-          <p className="mt-1 text-sm opacity-90">
+          <p className="text-apoio opacity-80">{empresaNome}</p>
+          <h1 className="mt-1 text-titulo font-semibold">Adubação do café · {talhao.nome}</h1>
+          <p className="text-apoio opacity-90">Safra {r.safra}</p>
+          {r.media && <p className="mt-1 text-apoio opacity-90">Dose única da propriedade: média de {r.media.amostras} amostras ({r.media.talhoes.join(', ')})</p>}
+          <p className="mt-1 text-apoio opacity-90">
             {produtor.nome} · {talhao.areaHa.toLocaleString('pt-BR')} ha{r.plantasPorHa !== null && ` · ${r.plantasPorHa.toLocaleString('pt-BR')} plantas/ha`}
           </p>
         </div>
@@ -70,7 +70,7 @@ export function RelatorioProdutor() {
 
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-5 pb-10">
         <section>
-          <h2 className="mb-2 text-lg font-semibold">O que aplicar neste ano</h2>
+          <h2 className="mb-2 text-destaque font-semibold">O que aplicar neste ano</h2>
           <div className="flex flex-col gap-3">
             {r.itens.map((i) => (
               <ItemProdutor key={i.id} item={i} areaHa={talhao.areaHa} />
@@ -79,7 +79,7 @@ export function RelatorioProdutor() {
         </section>
 
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Como está o seu solo (0–20 cm)</h2>
+          <h2 className="mb-2 text-destaque font-semibold">Como está o seu solo (0–20 cm)</h2>
           <Card>
             <CardContent className="flex flex-col gap-4 pt-4">
               <Barra
@@ -91,7 +91,7 @@ export function RelatorioProdutor() {
               <Barra rotulo="Saturação por alumínio (m%)" atual={r.derivados0a20.m} explicacao="Alumínio atrapalha a raiz. Quanto menor, melhor." ruim />
               {r.interpretacao?.some((i) => i.classe) && (
                 <div>
-                  <p className="mb-2 text-sm font-medium">Nutrientes</p>
+                  <p className="mb-2 text-apoio font-medium">Nutrientes</p>
                   <ClassesSolo itens={r.interpretacao.filter((i) => i.classe)} compacto />
                 </div>
               )}
@@ -99,7 +99,7 @@ export function RelatorioProdutor() {
           </Card>
         </section>
 
-        <footer className="text-xs text-texto-suave">
+        <footer className="text-legenda text-texto-suave">
           Método: {r.metodoNome ?? rec.metodoId} ({rec.metodoVersao}). Gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
           {rec.enviadoEm && ` · enviado em ${new Date(rec.enviadoEm).toLocaleDateString('pt-BR')}`}. Protótipo com dados fictícios.
         </footer>
@@ -118,34 +118,34 @@ export function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa:
           <div>
             <p className="font-semibold">{item.titulo}</p>
             {pendente ? (
-              <p className="text-sm text-texto-suave">Em definição com seu técnico.</p>
+              <p className="text-apoio text-texto-suave">Em definição com seu técnico.</p>
             ) : item.produto ? (
               <>
-                <p className="text-2xl font-semibold text-marca-700">
+                <p className="text-titulo font-semibold text-marca-700">
                   {item.produto.gPlanta === null ? `${item.produto.kgHa.toLocaleString('pt-BR')} kg/ha` : `${formatarNumero(item.produto.gPlanta, 0)} g por planta`}
                 </p>
-                <p className="text-sm text-texto-suave">
+                <p className="text-apoio text-texto-suave">
                   de {item.produto.nome} no ano · {item.produto.kgTotal.toLocaleString('pt-BR')} kg no talhão
                 </p>
               </>
             ) : item.dose === 0 ? (
-              <p className="text-sm">Não precisa este ano.</p>
+              <p className="text-apoio">Não precisa este ano.</p>
             ) : (
               <>
-                <p className="text-2xl font-semibold text-marca-700">
+                <p className="text-titulo font-semibold text-marca-700">
                   {formatarNumero(item.dose, item.unidade === 't/ha' ? 2 : 0)} {item.unidade}
                 </p>
-                {item.unidade === 't/ha' && <p className="text-sm text-texto-suave">{formatarNumero(item.dose! * areaHa, 2)} t no talhão</p>}
+                {item.unidade === 't/ha' && <p className="text-apoio text-texto-suave">{formatarNumero(item.dose! * areaHa, 2)} t no talhão</p>}
               </>
             )}
           </div>
         </div>
 
         {item.produto?.parcelas && (
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center text-apoio">
             {item.produto.parcelas.map((p, n) => (
               <div key={n} className="rounded-lg bg-marca-50 p-2">
-                <p className="text-xs text-texto-suave">{n + 1}ª parcela</p>
+                <p className="text-legenda text-texto-suave">{n + 1}ª parcela</p>
                 <p className="font-semibold">{p.gPlanta === null ? `${p.kgHa.toLocaleString('pt-BR')} kg/ha` : `${formatarNumero(p.gPlanta, 0)} g`}</p>
               </div>
             ))}
@@ -154,7 +154,7 @@ export function ItemProdutor({ item, areaHa }: { item: ItemRecomendacao; areaHa:
 
         {!pendente && (
           <>
-            <button className="mt-3 flex items-center gap-1 text-sm font-medium text-marca-700" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+            <button className="mt-3 flex items-center gap-1 text-apoio font-medium text-marca-700" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
               Por que essa quantidade? <ChevronDown className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`} />
             </button>
             {aberto && (
@@ -173,7 +173,7 @@ export function Barra({ rotulo, atual, alvo, explicacao, ruim }: { rotulo: strin
   const pct = Math.max(0, Math.min(100, atual ?? 0))
   return (
     <div>
-      <div className="flex justify-between text-sm">
+      <div className="flex justify-between text-apoio">
         <span className="font-medium">{rotulo}</span>
         <span>
           <strong>{formatarNumero(atual, 0)}%</strong>
@@ -184,7 +184,7 @@ export function Barra({ rotulo, atual, alvo, explicacao, ruim }: { rotulo: strin
         <div className={`h-3 rounded-full ${ruim ? 'bg-classe-baixo' : 'bg-marca-500'}`} style={{ width: `${pct}%` }} />
         {alvo !== undefined && <div className="absolute -top-1 h-5 w-0.5 bg-texto" style={{ left: `${alvo}%` }} title={`meta ${alvo}%`} />}
       </div>
-      <p className="mt-1 text-xs text-texto-suave">{explicacao}</p>
+      <p className="mt-1 text-legenda text-texto-suave">{explicacao}</p>
     </div>
   )
 }

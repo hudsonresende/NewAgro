@@ -71,7 +71,10 @@ export function useAvisoAoSair(sujo: boolean): { dialogo: ReactNode; liberar: ()
   }
 }
 
-/** Pergunta de confirmação na tela (não usa o confirm do navegador, que trava a página). */
+/**
+ * Pergunta de confirmação na tela (ConfirmActionDialog do UaiTreino; não usa o confirm do navegador, que trava a página).
+ * Como a Folha: sobe de baixo no celular, com os botões na largura toda; no PC abre no meio. Esc fecha.
+ */
 export function DialogoConfirmar(props: { titulo: string; texto: ReactNode; confirmar: string; cancelar: string; aoConfirmar: () => void; aoCancelar: () => void }) {
   const ficar = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -81,22 +84,22 @@ export function DialogoConfirmar(props: { titulo: string; texto: ReactNode; conf
     return () => window.removeEventListener('keydown', esc)
   }, [props])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-texto/40 p-4 sm:items-center" onClick={props.aoCancelar}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-texto/40 lg:items-center lg:p-4" onClick={props.aoCancelar}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="dialogo-titulo"
         aria-describedby="dialogo-texto"
-        className="w-full max-w-md rounded-cartao border border-borda bg-superficie p-5 shadow-lg"
+        className="w-full rounded-t-cartao border border-borda bg-superficie p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg lg:max-w-md lg:rounded-cartao"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="dialogo-titulo" className="text-lg font-semibold">
+        <h2 id="dialogo-titulo" className="text-destaque font-semibold">
           {props.titulo}
         </h2>
-        <p id="dialogo-texto" className="mt-2 text-sm text-texto-suave">
+        <p id="dialogo-texto" className="mt-2 text-apoio text-texto-suave">
           {props.texto}
         </p>
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse gap-2 lg:flex-row lg:justify-end">
           <Button variant="perigo" onClick={props.aoConfirmar}>
             {props.confirmar}
           </Button>

@@ -4,10 +4,11 @@ import { Link, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
 import { MemoriaCalculo } from '@/components/MemoriaCalculo'
 import { SaturacaoCTC } from '@/components/SaturacaoCTC'
-import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { StatusChip } from '@/components/ui/status-chip'
+import { PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
 import { calcularDerivados } from '@/engine/derivados'
@@ -24,11 +25,11 @@ export function Talhao() {
   const { dados: analises = [] } = useConsulta(() => repositorio.listarAnalises(empresa.id, talhaoId), [empresa.id, talhaoId, versao])
   const { dados: recomendacoes = [] } = useConsulta(() => repositorio.listarRecomendacoes(empresa.id, talhaoId), [empresa.id, talhaoId, versao])
 
-  if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
+  if (!ctx) return <EstadoVazio titulo="Talhão não encontrado" />
   const { talhao, produtor } = ctx
   const plantas = talhao.espacamentoEntreLinhasM && talhao.espacamentoEntrePlantasM ? Math.round((talhao.areaHa * 10000) / (talhao.espacamentoEntreLinhasM * talhao.espacamentoEntrePlantasM)) : null
   const alvo = { empresaId: talhao.empresaId, tecnicoId: produtor.tecnicoId }
-  if (!pode('ver', 'talhao', alvo)) return <EmptyState titulo="Sem permissão para ver este talhão" />
+  if (!pode('ver', 'talhao', alvo)) return <EstadoVazio titulo="Sem permissão para ver este talhão" />
 
   return (
     <>
@@ -57,7 +58,7 @@ export function Talhao() {
       />
 
       <Card className="mb-4">
-        <CardContent className="grid grid-cols-2 gap-3 pt-4 text-sm lg:grid-cols-4">
+        <CardContent className="grid grid-cols-2 gap-3 pt-4 text-apoio lg:grid-cols-4">
           <Dado rotulo="Área" valor={`${talhao.areaHa.toLocaleString('pt-BR')} ha`} />
           <Dado rotulo="Espaçamento" valor={plantas === null ? 'não informado' : `${talhao.espacamentoEntreLinhasM} × ${talhao.espacamentoEntrePlantasM} m`} />
           <Dado rotulo="Plantas (estimado)" valor={plantas?.toLocaleString('pt-BR') ?? '–'} />
@@ -65,8 +66,8 @@ export function Talhao() {
         </CardContent>
       </Card>
 
-      <h2 className="mb-2 text-lg font-semibold">Análises de solo</h2>
-      {analises.length === 0 && <EmptyState titulo="Nenhuma análise lançada" descricao="Lance a análise de solo para gerar a recomendação." />}
+      <h2 className="mb-2 text-destaque font-semibold">Análises de solo</h2>
+      {analises.length === 0 && <EstadoVazio titulo="Nenhuma análise lançada" descricao="Lance a análise de solo para gerar a recomendação." />}
       <div className="flex flex-col gap-4">
         {analises.map((a) => {
           const d = calcularDerivados(a.camada0a20)
@@ -81,7 +82,7 @@ export function Talhao() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="mb-2 text-sm font-medium">Camada 0–20 cm: de onde sai cada número</p>
+                <p className="mb-2 text-apoio font-medium">Camada 0–20 cm: de onde sai cada número</p>
                 <MemoriaCalculo passos={d.passos} />
                 <div className="mt-3">
                   <SaturacaoCTC derivados={d} />
@@ -98,7 +99,7 @@ export function Talhao() {
                       return (
                         <span key={r.id} className="inline-flex items-center gap-1">
                           <Link to={`/r/${r.id}`} className={buttonVariants({ variant: 'secundario', tamanho: 'sm' })}>
-                            Relatório de {data} {r.enviadoEm ? <Badge variant="bom">enviado</Badge> : <Badge variant="alerta">não enviado</Badge>}
+                            Relatório de {data} {r.enviadoEm ? <StatusChip tom="resolvido">enviado</StatusChip> : <StatusChip tom="espera">não enviado</StatusChip>}
                           </Link>
                           {!r.enviadoEm && pode('excluir', 'recomendacao', alvo) && (
                             <ConfirmarExclusao
@@ -143,7 +144,7 @@ function ConfirmarExclusao({ rotulo, texto, aviso, aoConfirmar }: { rotulo: stri
       </Button>
     )
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 text-sm">
+    <span className="inline-flex flex-wrap items-center gap-2 text-apoio">
       {aviso && <span className="text-texto-suave">{aviso}</span>}
       <Button variant="perigo" tamanho="sm" onClick={aoConfirmar}>
         Confirmar exclusão
@@ -171,7 +172,7 @@ function OutrosDoLaudo({ camada }: { camada: CamadaSolo }) {
   const itens = OUTROS.filter(([k]) => camada[k] !== null && camada[k] !== undefined)
   if (itens.length === 0) return null
   return (
-    <p className="mt-2 text-sm text-texto-suave" aria-label="Outros dados do laudo">
+    <p className="mt-2 text-apoio text-texto-suave" aria-label="Outros dados do laudo">
       {itens.map(([k, rotulo, u]) => `${rotulo} ${formatarNumero(camada[k] as number, 2)} ${u}`).join(' · ')}
     </p>
   )
@@ -180,7 +181,7 @@ function OutrosDoLaudo({ camada }: { camada: CamadaSolo }) {
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div>
-      <p className="text-xs text-texto-suave">{rotulo}</p>
+      <p className="text-legenda text-texto-suave">{rotulo}</p>
       <p className="font-medium">{valor}</p>
     </div>
   )

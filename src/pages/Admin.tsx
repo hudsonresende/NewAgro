@@ -46,7 +46,7 @@ export function Admin() {
           <CardHeader>
             <CardTitle>Empresas</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
+          <CardContent className="flex flex-col gap-2 text-apoio">
             {empresas.map((e) => (
               <div key={e.id} className="flex justify-between">
                 {e.nome} <Badge>{e.tipo}</Badge>
@@ -58,7 +58,7 @@ export function Admin() {
           <CardHeader>
             <CardTitle>Usuários</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
+          <CardContent className="flex flex-col gap-2 text-apoio">
             {usuarios.map((u) => (
               <div key={u.id} className="flex justify-between gap-2">
                 {u.nome}
@@ -100,7 +100,7 @@ export function Empresa() {
             <CardDescription>{p.descricao}</CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-max text-xs">
+            <table className="w-full min-w-max text-legenda">
               <thead>
                 <tr>
                   <th className="px-2 py-1 text-left">Recurso</th>

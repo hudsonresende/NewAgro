@@ -8,7 +8,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoNumerico, CampoTexto } from '@/components/ui/input'
 import { Definicoes } from '@/components/ui/definicoes'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { EditorInterpretacao, ResumoInterpretacao } from '@/components/EditorInterpretacao'
 import { copiarMetodo, repositorio } from '@/data/repositorio'
@@ -36,7 +37,7 @@ export function Metodos() {
               <p className="flex items-center gap-2 font-medium">
                 {m.nome} {m.oficial ? <Badge>oficial</Badge> : <Badge variant="terra">da empresa</Badge>}
               </p>
-              <p className="text-sm text-texto-suave">
+              <p className="text-apoio text-texto-suave">
                 {m.regiao} · versão {m.versao}
               </p>
             </div>
@@ -63,7 +64,7 @@ export function MetodoDetalhe() {
   const pode = usePode()
   const { dados: original, carregando } = useConsulta(() => repositorio.obterMetodo(empresa.id, metodoId), [empresa.id, metodoId])
   if (carregando) return null
-  if (!original) return <EmptyState titulo="Método não encontrado" />
+  if (!original) return <EstadoVazio titulo="Método não encontrado" />
   const editavel = !original.oficial && pode('editar', 'metodo', { empresaId: original.empresaId })
   return editavel ? <EditorMetodo key={original.id} original={original} /> : <VisualizarMetodo m={original} />
 }
@@ -197,10 +198,10 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
             </div>
             {!!m.calagem.v2PorCTC?.length && (
               <section aria-label="V% alvo por CTC" className="flex flex-col gap-2 rounded-lg border border-borda p-3">
-                <h3 className="text-sm font-medium">V% alvo por faixa de CTC (T, cmolc/dm³)</h3>
+                <h3 className="text-apoio font-medium">V% alvo por faixa de CTC (T, cmolc/dm³)</h3>
                 {m.calagem.v2PorCTC.map((f, k, todas) => (
                   <div key={k} className="flex flex-wrap items-end gap-2">
-                    <span className="pb-2 text-sm text-texto-suave">{f.ctcMin === null ? 'CTC abaixo de' : k === todas.length - 1 ? `CTC a partir de ${f.ctcMin}` : `CTC de ${f.ctcMin} até`}</span>
+                    <span className="pb-2 text-apoio text-texto-suave">{f.ctcMin === null ? 'CTC abaixo de' : k === todas.length - 1 ? `CTC a partir de ${f.ctcMin}` : `CTC de ${f.ctcMin} até`}</span>
                     {k < todas.length - 1 && (
                       <CampoNumerico
                         className="w-24"
@@ -241,7 +242,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
                 <CampoNumerico rotulo="Dose de gesso" unidade="% da NC" valor={Math.round(m.gessagem.fracaoDaNC * 1000) / 10} aoMudar={(v) => altera((c) => (c.gessagem!.fracaoDaNC = (v ?? 0) / 100))} />
               </div>
             ) : (
-              <p className="text-sm text-texto-suave">Este método não recomenda gesso.</p>
+              <p className="text-apoio text-texto-suave">Este método não recomenda gesso.</p>
             )}
           </CardContent>
         </Card>
@@ -276,7 +277,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
           <Card key={t.id}>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2">
-                {t.titulo} <span className="text-sm font-normal text-texto-suave">({t.unidade})</span>
+                {t.titulo} <span className="text-apoio font-normal text-texto-suave">({t.unidade})</span>
               </CardTitle>
               <CardDescription>Deixe a célula vazia quando o número ainda não tem fonte.</CardDescription>
             </CardHeader>
@@ -290,7 +291,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
 
         {erros.length > 0 && (
           <Card className="border-classe-muito-baixo" role="alert">
-            <CardContent className="pt-4 text-sm text-classe-muito-baixo">
+            <CardContent className="pt-4 text-apoio text-classe-muito-baixo">
               <ul className="list-disc pl-4">
                 {erros.map((e) => (
                   <li key={e}>{e}</li>
@@ -312,7 +313,7 @@ function EditorMetodo({ original }: { original: ConfigMetodo }) {
 function TabelaEditavel({ tabela, aoMudar }: { tabela: TabelaDuasEntradas; aoMudar: (linha: number, coluna: number, v: number | null) => void }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-max border-collapse text-sm">
+      <table className="w-full min-w-max border-collapse text-apoio">
         <thead>
           <tr className="bg-marca-50">
             <th className="border border-borda px-2 py-1 text-left font-medium">{tabela.linhas.variavel}</th>
@@ -350,11 +351,11 @@ function Tabela({ tabela }: { tabela: TabelaDuasEntradas }) {
   return (
     <div>
       <h3 className="mb-1 flex items-center gap-2 font-medium">
-        {tabela.titulo} <span className="text-sm font-normal text-texto-suave">({tabela.unidade})</span>
+        {tabela.titulo} <span className="text-apoio font-normal text-texto-suave">({tabela.unidade})</span>
         {tabela.aConferir && <AConferir motivo={tabela.observacao} />}
       </h3>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-max border-collapse text-sm">
+        <table className="w-full min-w-max border-collapse text-apoio">
           <thead>
             <tr className="bg-marca-50">
               <th className="border border-borda px-2 py-1 text-left font-medium">
@@ -381,7 +382,7 @@ function Tabela({ tabela }: { tabela: TabelaDuasEntradas }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-1 text-xs text-texto-suave">
+      <p className="mt-1 text-legenda text-texto-suave">
         Fonte: {tabela.fonte}
         {tabela.observacao && ` · ${tabela.observacao}`}
       </p>
@@ -402,9 +403,9 @@ function TabelaBalancos({ regras }: { regras: RegraBalanco[] }) {
       <h3 className="mb-1 flex items-center gap-2 font-medium">
         Balanço: corrigir o solo + repor a exportação {regras.some((r) => r.aConferir) && <AConferir motivo={regras[0].observacao} />}
       </h3>
-      <p className="mb-2 text-sm text-texto-suave">dose = máx(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação)</p>
+      <p className="mb-2 text-apoio text-texto-suave">dose = máx(0, alvo − teor) × fator + produção × (kg/sc produção + kg/sc vegetação)</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-max border-collapse text-sm">
+        <table className="w-full min-w-max border-collapse text-apoio">
           <thead>
             <tr className="bg-marca-50 text-left">
               <th className="border border-borda px-2 py-1 font-medium">Nutriente</th>
@@ -447,7 +448,7 @@ function EditorBalancos({ regras, aoMudar }: { regras: RegraBalanco[]; aoMudar: 
       <CardContent className="flex flex-col gap-3">
         {regras.map((r, i) => (
           <section key={r.nutriente} aria-label={`Balanço de ${r.titulo}`} className="flex flex-wrap items-end gap-2 border-t border-borda pt-3 first:border-0 first:pt-0">
-            <span className="w-32 pb-2 text-sm font-medium">{r.titulo}</span>
+            <span className="w-32 pb-2 text-apoio font-medium">{r.titulo}</span>
             {r.solo?.alvoPorExtrator ? (
               <>
                 <CampoNumerico className="w-28" rotulo="Alvo (resina)" unidade={r.solo.unidadeTeor} valor={r.solo.alvoPorExtrator.resina ?? null} aoMudar={(v) => aoMudar(i, (x) => (x.solo!.alvoPorExtrator!.resina = v ?? undefined))} />

@@ -140,7 +140,7 @@ export function ConverterEmProduto(props: Omit<Parameters<typeof CamposParametro
   const escolhidos = [nome(params.produtoN), nome(params.produtoP), nome(params.produtoK), ...Object.values(params.produtosMicro ?? {}).map(nome)].filter(Boolean)
   return (
     <details className="mb-4 rounded-xl border border-borda bg-superficie" aria-label="Converter em produto">
-      <summary className="cursor-pointer px-4 py-3 text-sm">
+      <summary className="cursor-pointer px-4 py-3 text-apoio">
         <span className="font-medium">Converter em produto</span>
         <span className="block text-texto-suave">{escolhidos.length ? escolhidos.join(' · ') : 'Nenhum produto escolhido: só a dose do nutriente'}</span>
       </summary>

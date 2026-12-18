@@ -13,14 +13,14 @@ export function ClassesSolo({ itens, compacto }: { itens: ResultadoInterpretacao
   return (
     <ul className={compacto ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'} aria-label="Interpretação do solo">
       {visiveis.map((i) => (
-        <li key={i.variavel} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-2 py-1 text-sm" title={i.faixaTexto ? `Faixa ${i.faixaTexto} ${i.unidade}` : undefined}>
+        <li key={i.variavel} className="flex items-center justify-between gap-2 rounded-lg border border-borda px-2 py-1 text-apoio" title={i.faixaTexto ? `Faixa ${i.faixaTexto} ${i.unidade}` : undefined}>
           <span>
             {i.variavel === 'V' ? 'V%' : i.variavel === 'm' ? 'm%' : i.variavel} <span className="text-texto-suave">{formatarNumero(i.valor, i.variavel === 'V' || i.variavel === 'm' ? 0 : 1)}</span>
           </span>
           {i.classe ? (
             <Badge variant={i.classe}>{ROTULO_CLASSE[i.classe]}</Badge>
           ) : (
-            <span className="text-xs text-texto-suave">{i.cadastrada ? 'fora das faixas' : 'sem faixa'}</span>
+            <span className="text-legenda text-texto-suave">{i.cadastrada ? 'fora das faixas' : 'sem faixa'}</span>
           )}
         </li>
       ))}

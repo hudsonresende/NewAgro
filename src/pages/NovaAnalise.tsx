@@ -5,7 +5,8 @@ import { BarraAcoes } from '@/components/layout/BarraAcoes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, Input } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { DialogoConfirmar, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -70,9 +71,9 @@ export function NovaAnalise() {
   }
 
   if (carregando) return null
-  if (!ctx) return <EmptyState titulo="Talhão não encontrado" />
+  if (!ctx) return <EstadoVazio titulo="Talhão não encontrado" />
   if (!pode('criar', 'analise', { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }))
-    return <EmptyState titulo="Sem permissão para lançar análises neste talhão" />
+    return <EstadoVazio titulo="Sem permissão para lançar análises neste talhão" />
 
   return (
     <>
@@ -92,7 +93,7 @@ export function NovaAnalise() {
       )}
       <PageHeader titulo="Nova análise de solo" descricao="Os índices são calculados enquanto você digita." voltar={`/talhoes/${talhaoId}`} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="flex w-28 flex-col gap-1 text-xs font-medium text-texto-suave">
+        <label className="flex w-28 flex-col gap-1 text-legenda font-medium text-texto-suave">
           Safra
           <Input value={safra} onChange={(e) => setSafra(e.target.value)} />
         </label>
@@ -103,7 +104,7 @@ export function NovaAnalise() {
           opcoes={MODELOS_LAUDO.map((m) => [m.id, m.nome] as [string, string])}
           aoMudar={pedirTroca}
         />
-        <p className="pb-2 text-xs text-texto-suave">{modelo.descricao}</p>
+        <p className="pb-2 text-legenda text-texto-suave">{modelo.descricao}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Camada titulo="Camada 0–20 cm" modelo={modelo} digitado={d1} interno={c1} aoMudar={setD1} interpretar />
@@ -147,13 +148,13 @@ function Camada({
             <CampoNumerico key={c.chave} rotulo={c.rotulo} unidade={c.unidade} valor={digitado[c.chave] ?? null} aoMudar={(v) => aoMudar({ ...digitado, [c.chave]: v })} />
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-2 rounded-lg bg-marca-50 p-3 text-center text-sm">
+        <div className="mt-4 grid grid-cols-4 gap-2 rounded-lg bg-marca-50 p-3 text-center text-apoio">
           <Indice rotulo="SB" valor={u(d.SB)} casas={mmolc ? 1 : 2} />
           <Indice rotulo="T" valor={u(d.T)} casas={mmolc ? 1 : 2} />
           <Indice rotulo="V%" valor={d.V} casas={1} />
           <Indice rotulo="m%" valor={d.m} casas={1} />
         </div>
-        <p className="mt-1 text-xs text-texto-suave">
+        <p className="mt-1 text-legenda text-texto-suave">
           SB e T em {modelo.unidadeIndices}
           {modelo.hSeparado && ' · H+Al = H + Al'}
         </p>
@@ -174,7 +175,7 @@ function Camada({
 function Indice({ rotulo, valor, casas = 2 }: { rotulo: string; valor: number | null; casas?: number }) {
   return (
     <div>
-      <p className="text-xs text-texto-suave">{rotulo}</p>
+      <p className="text-legenda text-texto-suave">{rotulo}</p>
       <p className="font-semibold text-marca-700">{formatarNumero(valor, casas)}</p>
     </div>
   )

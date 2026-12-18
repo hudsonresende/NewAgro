@@ -87,7 +87,7 @@ export function AppShell() {
               type="button"
               onClick={() => setCriarAberto(true)}
               aria-label="Criar"
-              className="flex size-12 items-center justify-center rounded-full bg-marca-600 text-white shadow-md transition-transform active:scale-95"
+              className="flex size-12 items-center justify-center rounded-full bg-marca-600 text-sobre-cor shadow-md transition-transform active:scale-95"
             >
               <Plus className="size-6" />
             </button>
@@ -107,7 +107,7 @@ function AbaCelular({ item, ativa }: { item: Pick<ItemMenu, 'para' | 'rotulo' | 
       to={item.para}
       end={item.para === '/'}
       aria-current={ativa ? 'page' : undefined}
-      className={cn('flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs', ativa ? 'font-semibold text-marca-700' : 'font-medium text-texto-suave')}
+      className={cn('flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-legenda', ativa ? 'font-semibold text-marca-700' : 'font-medium text-texto-suave')}
     >
       {/* Ativa: traço mais forte e miolo preenchido de leve, o "ícone cheio" das barras do iPhone e do Android */}
       <item.icone className={cn('size-6', ativa && 'fill-current stroke-[2.25] [fill-opacity:0.15]')} aria-hidden />
@@ -124,7 +124,7 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
       <div className={cn('flex items-center gap-2 pr-2 pl-4', recolhido && 'flex-col px-0')}>
         <NavLink to="/" className={cn('flex min-w-0 items-center gap-2', !recolhido && 'flex-1')} aria-label="NewAgro, início">
           <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
-          {!recolhido && <span className="truncate text-lg font-semibold text-marca-700">NewAgro</span>}
+          {!recolhido && <span className="truncate text-destaque font-semibold text-marca-700">NewAgro</span>}
         </NavLink>
         <button
           type="button"
@@ -143,7 +143,7 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
           onClick={props.aoCriar}
           aria-label="Criar"
           title={recolhido ? 'Criar' : undefined}
-          className={cn('flex h-10 items-center justify-center gap-2 rounded-lg bg-marca-600 text-sm font-semibold text-white hover:bg-marca-700', recolhido ? 'w-10' : 'w-full')}
+          className={cn('flex h-10 items-center justify-center gap-2 rounded-lg bg-marca-600 text-apoio font-semibold text-sobre-cor hover:bg-marca-700', recolhido ? 'w-10' : 'w-full')}
         >
           <Plus className="size-5" />
           {!recolhido && 'Criar'}
@@ -157,7 +157,7 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
               (recolhido ? (
                 <div className="mx-auto mb-2 h-px w-8 bg-borda" aria-hidden />
               ) : (
-                <p className="mb-1.5 px-3 text-xs font-semibold tracking-wide text-texto-suave uppercase">{g.titulo}</p>
+                <p className="mb-1.5 px-3 text-legenda font-semibold tracking-wide text-texto-suave uppercase">{g.titulo}</p>
               ))}
             <ul className="flex flex-col gap-0.5">
               {g.itens.map((i) => {
@@ -171,7 +171,7 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
                       aria-label={recolhido ? i.rotulo : undefined}
                       title={recolhido ? i.rotulo : undefined}
                       className={cn(
-                        'flex h-10 items-center gap-3 rounded-lg px-3 text-sm',
+                        'flex h-10 items-center gap-3 rounded-lg px-3 text-apoio',
                         recolhido && 'justify-center px-0',
                         ativo ? 'bg-marca-50 font-semibold text-marca-700' : 'font-medium text-texto-suave hover:bg-marca-50 hover:text-texto',
                       )}
@@ -200,8 +200,8 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
                 {iniciais(usuario.nome)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{usuario.nome}</span>
-                <span className="block truncate text-xs text-texto-suave">{empresa.nome}</span>
+                <span className="block truncate text-apoio font-medium">{usuario.nome}</span>
+                <span className="block truncate text-legenda text-texto-suave">{empresa.nome}</span>
               </span>
             </div>
             <SeletorSimulado />
@@ -212,7 +212,7 @@ function MenuLateral(props: { grupos: GrupoMenu[]; caminho: string; recolhido: b
   )
 }
 
-const avatar = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-marca-100 text-xs font-semibold text-marca-700'
+const avatar = 'flex size-9 shrink-0 items-center justify-center rounded-full bg-marca-100 text-legenda font-semibold text-marca-700'
 
 /** Página "Mais" do celular: o que não cabe na barra inferior, e a conta. */
 export function Mais() {
@@ -222,7 +222,7 @@ export function Mais() {
   const { usuario, empresa } = useSessao()
   return (
     <>
-      <h1 className="mt-4 mb-4 text-2xl font-semibold lg:mt-8">Mais</h1>
+      <h1 className="mt-4 mb-4 text-titulo font-semibold lg:mt-8">Mais</h1>
       <nav aria-label="Mais telas" className="mb-4 flex flex-col divide-y divide-borda rounded-cartao border border-borda bg-superficie">
         {itens.map((i) => (
           <NavLink key={i.para} to={i.para} className="flex min-h-14 items-center gap-3 px-4 py-3">
@@ -238,7 +238,7 @@ export function Mais() {
           </span>
           <span className="min-w-0">
             <span className="block truncate font-medium">{usuario.nome}</span>
-            <span className="block truncate text-sm text-texto-suave">{empresa.nome}</span>
+            <span className="block truncate text-apoio text-texto-suave">{empresa.nome}</span>
           </span>
         </div>
         <SeletorSimulado />
@@ -251,7 +251,7 @@ function SeletorSimulado() {
   const { usuario, empresa, empresasDoUsuario, usuarios, trocarUsuario, trocarEmpresa, sair } = useSessao()
   const navegar = useNavigate()
   return (
-    <div className="mt-3 flex flex-col gap-2 rounded-lg border border-dashed border-borda p-3 text-xs">
+    <div className="mt-3 flex flex-col gap-2 rounded-lg border border-dashed border-borda p-3 text-legenda">
       <span className="flex items-center gap-1 font-medium text-texto-suave">
         <Settings className="size-3" /> Simulação do protótipo
       </span>

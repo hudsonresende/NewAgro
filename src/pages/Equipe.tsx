@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoMarcar, CampoSelecao, CampoTexto } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -24,7 +25,7 @@ export function Equipe() {
   const { empresa, usuarios } = useSessao()
   const pode = usePode()
   const { dados: produtores = [] } = useConsulta(() => repositorio.listarProdutores(empresa.id), [empresa.id])
-  if (!pode('ver', 'usuario')) return <EmptyState titulo="Sem permissão para ver a equipe" />
+  if (!pode('ver', 'usuario')) return <EstadoVazio titulo="Sem permissão para ver a equipe" />
   const equipe = membros(usuarios, empresa.id)
   const tecnicos = equipe.filter((u) => papelDe(u, empresa.id)!.papelId === 'tecnico')
   const carteira = (u: Usuario) => produtores.filter((p) => p.tecnicoId === u.id).length
@@ -80,7 +81,7 @@ function FormConvite() {
           <UserPlus /> Convidar
         </Button>
         {ok && (
-          <p role="status" className="text-sm text-marca-700 lg:col-span-4">
+          <p role="status" className="text-apoio text-marca-700 lg:col-span-4">
             {ok}
           </p>
         )}
@@ -112,7 +113,7 @@ function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; 
               <p className="font-medium">
                 {u.nome} {u.id === usuario.id && <Badge>você</Badge>}
               </p>
-              <p className="text-sm text-texto-suave">
+              <p className="text-apoio text-texto-suave">
                 {u.email}
                 {v.papelId === 'tecnico' && ` · ${produtores} produtor(es) na carteira`}
               </p>
@@ -131,8 +132,8 @@ function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; 
             </div>
           </div>
           {v.papelId === 'assistente' && (
-            <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              <legend className="mb-1 text-xs font-medium text-texto-suave">Atende a carteira de</legend>
+            <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-apoio">
+              <legend className="mb-1 text-legenda font-medium text-texto-suave">Atende a carteira de</legend>
               {tecnicos.length === 0 && <span className="text-texto-suave">Nenhum técnico na equipe.</span>}
               {tecnicos.map((t) =>
                 editavel ? (
@@ -152,7 +153,7 @@ function Membro({ u, tecnicos, produtores }: { u: Usuario; tecnicos: Usuario[]; 
             </fieldset>
           )}
           {erro && (
-            <p role="alert" className="text-sm text-classe-muito-baixo">
+            <p role="alert" className="text-apoio text-classe-muito-baixo">
               {erro}
             </p>
           )}

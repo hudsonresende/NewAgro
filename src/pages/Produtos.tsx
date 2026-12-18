@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Save } from 'lucide-react'
+import { Package, Plus, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Permitido, usePode, useSessao } from '@/auth/sessao'
@@ -7,7 +7,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoNumerico, CampoSelecao, CampoTexto, Input } from '@/components/ui/input'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { ListaOuTabela } from '@/components/ui/tabela'
+import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -52,6 +54,20 @@ const VOLTAR_MAIS = { celular: '/mais', pc: '/' }
 const unidadeDe = (p: Pick<Produto, 'unidade'>) => p.unidade ?? 'kg'
 
 /** Uma linha de resumo do produto: garantias ou classe, ingrediente ativo, formulação, dose e preço. */
+/** Composição: garantias, PRNT, ingrediente ativo e formulação (sem dose e preço, que têm coluna própria no PC). */
+export function composicaoProduto(p: Produto): string {
+  return [...Object.entries(p.garantias).map(([k, v]) => `${v}% ${NOMES[k] ?? k}`), p.prnt ? `PRNT ${p.prnt}%` : '', p.ingredienteAtivo ?? '', p.formulacao ?? ''].filter(Boolean).join(' · ')
+}
+
+function Etiquetas({ p }: { p: Produto }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {exigeReceituario(p) && <Badge variant="alerta">receituário</Badge>}
+      {p.empresaId === null ? <Badge>plataforma</Badge> : <Badge variant="terra">da empresa</Badge>}
+    </span>
+  )
+}
+
 export function resumoProduto(p: Produto): string {
   const partes = [
     ...Object.entries(p.garantias).map(([k, v]) => `${v}% ${NOMES[k] ?? k}`),
@@ -118,28 +134,27 @@ export function Produtos() {
           aoMudar={setGrupo}
         />
       </div>
-      {!carregando && total === 0 && <EmptyState titulo="Nenhum produto encontrado" descricao="Confira a busca ou cadastre um novo produto." />}
+      {!carregando && total === 0 && <EstadoVazio icone={Package} titulo="Nenhum produto encontrado" descricao="Confira a busca ou cadastre um novo produto." />}
       <div className="flex flex-col gap-4">
         {visiveis.map(([g, lista]) => (
           <section key={g} aria-label={g}>
-            <h2 className="mb-1 text-sm font-semibold text-texto-suave">
+            <h2 className="mb-1 text-apoio font-semibold text-texto-suave">
               {g} <span className="font-normal">({lista.length})</span>
             </h2>
-            <Card className="divide-y divide-borda">
-              {lista.map((p) => (
-                <Link key={p.id} to={`/produtos/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-marca-50">
-                  <div className="min-w-0">
-                    <p className="font-medium">{p.nome}</p>
-                    <p className="text-sm text-texto-suave">{resumoProduto(p)}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {exigeReceituario(p) && <Badge variant="alerta">receituário</Badge>}
-                    {p.empresaId === null ? <Badge>plataforma</Badge> : <Badge variant="terra">da empresa</Badge>}
-                    <ChevronRight className="size-4 text-texto-suave" />
-                  </div>
-                </Link>
-              ))}
-            </Card>
+            <ListaOuTabela
+              rotulo={g}
+              itens={lista}
+              chave={(p) => p.id}
+              para={(p) => `/produtos/${p.id}`}
+              colunas={[
+                { titulo: 'Produto', celula: (p) => p.nome, ordenar: (p) => p.nome },
+                { titulo: 'Composição', celula: (p) => composicaoProduto(p) || '–' },
+                { titulo: 'Dose/ha', celula: (p) => (p.dosePadraoHa !== undefined ? `${p.dosePadraoHa.toLocaleString('pt-BR')} ${unidadeDe(p)}` : '–'), ordenar: (p) => p.dosePadraoHa ?? -1, numero: true },
+                { titulo: 'Preço', celula: (p) => (p.precoUnitario !== undefined ? `${reais(p.precoUnitario)}/${unidadeDe(p)}` : '–'), ordenar: (p) => p.precoUnitario ?? -1, numero: true },
+                { titulo: 'Origem', celula: (p) => <Etiquetas p={p} /> },
+              ]}
+              linhaCelular={(p) => ({ titulo: p.nome, texto: resumoProduto(p), fim: <Etiquetas p={p} /> })}
+            />
           </section>
         ))}
       </div>
@@ -191,7 +206,7 @@ export function deForm(f: FormProduto, base: Pick<Produto, 'id' | 'empresaId'>):
 export function NovoProduto() {
   const { empresa } = useSessao()
   const pode = usePode()
-  if (!pode('criar', 'produto')) return <EmptyState titulo="Sem permissão para cadastrar produtos" />
+  if (!pode('criar', 'produto')) return <EstadoVazio titulo="Sem permissão para cadastrar produtos" />
   return <FormularioProduto titulo="Novo produto" inicial={VAZIO} base={{ id: crypto.randomUUID(), empresaId: empresa.id }} editavel novo />
 }
 
@@ -202,7 +217,7 @@ export function ProdutoDetalhe() {
   const { dados: produtos = [], carregando } = useConsulta(() => repositorio.listarProdutos(empresa.id), [empresa.id])
   if (carregando) return null
   const produto = produtos.find((p) => p.id === produtoId)
-  if (!produto) return <EmptyState titulo="Produto não encontrado" />
+  if (!produto) return <EstadoVazio titulo="Produto não encontrado" />
   // Produto da plataforma: só o admin da plataforma altera (vale para todas as empresas).
   const editavel = produto.empresaId === null ? usuario.adminPlataforma : pode('editar', 'produto', { empresaId: produto.empresaId })
   return <FormularioProduto key={produto.id} titulo={produto.nome} inicial={paraForm(produto)} base={produto} editavel={editavel} />
@@ -242,7 +257,7 @@ function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { 
         descricao={novo ? 'Confira garantias, dose e preço no rótulo e na nota.' : base.empresaId === null ? 'Produto da plataforma (vale para todas as empresas)' : 'Produto da empresa'}
         voltar="/produtos"
       />
-      {!editavel && <p className="mb-3 text-sm text-texto-suave">Só leitura: seu papel não altera este produto.</p>}
+      {!editavel && <p className="mb-3 text-apoio text-texto-suave">Só leitura: seu papel não altera este produto.</p>}
       <Card>
         <CardHeader>
           <CardTitle>{novo ? 'Dados do produto' : 'Cadastro'}</CardTitle>
@@ -284,7 +299,7 @@ function FormularioProduto({ titulo, inicial, base, editavel, novo = false }: { 
             {f.tipo === 'corretivo' && <CampoNumerico rotulo="PRNT" unidade="%" valor={f.prnt} aoMudar={(v) => muda({ prnt: v })} />}
           </fieldset>
           {erros.length > 0 && (
-            <ul role="alert" className="mt-3 list-disc pl-4 text-sm text-classe-muito-baixo">
+            <ul role="alert" className="mt-3 list-disc pl-4 text-apoio text-classe-muito-baixo">
               {erros.map((e) => (
                 <li key={e}>{e}</li>
               ))}

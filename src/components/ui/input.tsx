@@ -6,7 +6,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'h-11 w-full rounded-lg border border-borda bg-superficie px-3 text-sm outline-none lg:h-10 placeholder:text-texto-suave/60 focus:border-marca-500 focus:ring-2 focus:ring-marca-100',
+        'h-11 w-full rounded-lg border border-borda bg-superficie px-3 text-apoio outline-none lg:h-10 placeholder:text-texto-suave/60 focus:border-marca-500 focus:ring-2 focus:ring-marca-100',
         className,
       )}
       {...props}
@@ -44,7 +44,7 @@ export function CampoNumerico({ rotulo, unidade, valor, aoMudar, className, ocul
   }, [valor])
   return (
     <label htmlFor={id} className={cn('flex flex-col justify-end gap-1', className)}>
-      <span className={ocultarRotulo ? 'sr-only' : 'text-xs font-medium text-texto-suave'}>
+      <span className={ocultarRotulo ? 'sr-only' : 'text-legenda font-medium text-texto-suave'}>
         {rotulo} {unidade && <span className="font-normal">({unidade})</span>}
       </span>
       <Input
@@ -78,9 +78,9 @@ export function CampoTexto({ rotulo, valor, aoMudar, erro, className, ...props }
   const id = useId()
   return (
     <label htmlFor={id} className={cn('flex flex-col gap-1', className)}>
-      <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
+      <span className="text-legenda font-medium text-texto-suave">{rotulo}</span>
       <Input id={id} value={valor} onChange={(e) => aoMudar(e.target.value)} aria-invalid={!!erro} className={erro ? 'border-classe-muito-baixo' : undefined} {...props} />
-      {erro && <span className="text-xs text-classe-muito-baixo">{erro}</span>}
+      {erro && <span className="text-legenda text-classe-muito-baixo">{erro}</span>}
     </label>
   )
 }
@@ -102,8 +102,8 @@ export function CampoSelecao({
   const id = useId()
   return (
     <label htmlFor={id} className={cn('flex flex-col justify-end gap-1', className)}>
-      <span className="text-xs font-medium text-texto-suave">{rotulo}</span>
-      <select id={id} className="h-11 rounded-lg border border-borda bg-superficie px-2 text-sm lg:h-10" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+      <span className="text-legenda font-medium text-texto-suave">{rotulo}</span>
+      <select id={id} className="h-11 rounded-lg border border-borda bg-superficie px-2 text-apoio lg:h-10" value={valor} onChange={(e) => aoMudar(e.target.value)}>
         {opcoes.map(([v, r]) => (
           <option key={v} value={v}>
             {r}
@@ -117,7 +117,7 @@ export function CampoSelecao({
 /** Caixa de marcar com rótulo. */
 export function CampoMarcar({ rotulo, marcado, aoMudar }: { rotulo: ReactNode; marcado: boolean; aoMudar: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center gap-2 text-apoio">
       <input type="checkbox" className="size-4 accent-marca-600" checked={marcado} onChange={(e) => aoMudar(e.target.checked)} />
       {rotulo}
     </label>
@@ -128,10 +128,10 @@ export function CampoMarcar({ rotulo, marcado, aoMudar }: { rotulo: ReactNode; m
 export function CampoCalculado({ rotulo, valor, dica }: { rotulo: ReactNode; valor: ReactNode; dica?: string }) {
   return (
     <div className="flex flex-col justify-end gap-1">
-      <span className="text-xs font-medium text-texto-suave">
+      <span className="text-legenda font-medium text-texto-suave">
         {rotulo} {dica && <span className="font-normal">({dica})</span>}
       </span>
-      <output className="flex h-11 items-center rounded-lg border border-dashed lg:h-10 border-borda bg-fundo px-3 text-sm font-medium">{valor}</output>
+      <output className="flex h-11 items-center rounded-lg border border-dashed lg:h-10 border-borda bg-fundo px-3 text-apoio font-medium">{valor}</output>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  */
 export function Definicoes({ itens, className }: { itens: { rotulo: ReactNode; valor: ReactNode }[]; className?: string }) {
   return (
-    <dl className={cn('grid gap-x-6 gap-y-3 text-sm lg:grid-cols-[11rem_1fr]', className)}>
+    <dl className={cn('grid gap-x-6 gap-y-3 text-apoio lg:grid-cols-[11rem_1fr]', className)}>
       {itens.map((it, i) => (
         <div key={i} className="contents">
           <dt className="font-medium">{it.rotulo}</dt>

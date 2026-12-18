@@ -2,9 +2,9 @@ import { AlertCircle, ChevronRight, FileWarning, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { usePode, useSessao } from '@/auth/sessao'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { StatusChip } from '@/components/ui/status-chip'
 import { PageHeader } from '@/components/ui/page-header'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -48,7 +48,7 @@ export function Inicio() {
 
       <div className="relative mb-6">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-texto-suave" />
-        <Input className="h-12 pl-9 text-base" placeholder="Buscar produtor" aria-label="Buscar produtor" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <Input className="h-12 pl-9 text-corpo" placeholder="Buscar produtor" aria-label="Buscar produtor" value={busca} onChange={(e) => setBusca(e.target.value)} />
         {resultado.length > 0 && (
           <Card className="absolute inset-x-0 top-14 z-10">
             {resultado.map((p) => (
@@ -75,12 +75,12 @@ export function Inicio() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-1">
-            {dados?.semAnalise.length === 0 && <p className="text-sm text-texto-suave">Nenhum. Todos os talhões têm análise nesta safra.</p>}
+            {dados?.semAnalise.length === 0 && <p className="text-apoio text-texto-suave">Nenhum. Todos os talhões têm análise nesta safra.</p>}
             {dados?.semAnalise.map(({ talhao, produtor }) => (
               <Link key={talhao.id} to={`/talhoes/${talhao.id}`} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-marca-50">
                 <span>
                   <span className="font-medium">{talhao.nome}</span>
-                  <span className="block text-sm text-texto-suave">{produtor.nome}</span>
+                  <span className="block text-apoio text-texto-suave">{produtor.nome}</span>
                 </span>
                 <ChevronRight className="size-4 text-texto-suave" />
               </Link>
@@ -94,16 +94,16 @@ export function Inicio() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-1">
-            {dados?.naoEnviadas.length === 0 && <p className="text-sm text-texto-suave">Nenhum relatório esperando envio.</p>}
+            {dados?.naoEnviadas.length === 0 && <p className="text-apoio text-texto-suave">Nenhum relatório esperando envio.</p>}
             {dados?.naoEnviadas.map(({ rec, talhao, produtor }) => (
               <Link key={rec.id} to={`/r/${rec.id}`} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-marca-50">
                 <span>
                   <span className="font-medium">{talhao.nome}</span>
-                  <span className="block text-sm text-texto-suave">
+                  <span className="block text-apoio text-texto-suave">
                     {produtor.nome} · gerado em {new Date(rec.criadoEm).toLocaleDateString('pt-BR')}
                   </span>
                 </span>
-                <Badge variant="alerta">enviar</Badge>
+                <StatusChip tom="espera">enviar</StatusChip>
               </Link>
             ))}
           </CardContent>
@@ -117,8 +117,8 @@ function Numero({ rotulo, valor, destaque }: { rotulo: string; valor?: number; d
   return (
     <Card>
       <CardContent className="pt-4">
-        <p className="text-xs text-texto-suave">{rotulo}</p>
-        <p className={`text-2xl font-semibold ${destaque && valor ? 'text-alerta' : ''}`} data-testid={`numero-${rotulo}`}>
+        <p className="text-legenda text-texto-suave">{rotulo}</p>
+        <p className={`text-titulo font-semibold ${destaque && valor ? 'text-alerta' : ''}`} data-testid={`numero-${rotulo}`}>
           {valor ?? '–'}
         </p>
       </CardContent>

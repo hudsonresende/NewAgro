@@ -1,5 +1,17 @@
 import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+/**
+ * O tailwind-merge precisa conhecer a escala de letra com nome (src/index.css): sem isso ele lê "text-apoio"
+ * como cor e, ao juntar com "text-texto-suave", descarta uma das duas.
+ */
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{ text: ['legenda', 'apoio', 'corpo', 'destaque', 'subtitulo', 'titulo', 'titulo-grande'] }],
+    },
+  },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

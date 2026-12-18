@@ -68,7 +68,7 @@ export function PageHeader({ titulo, descricao, acoes, voltar }: { titulo: strin
             <BotaoVoltar para={voltar} icone />
           ) : (
             <Link to="/mais" aria-label={`Conta: ${usuario.nome}`} className="flex size-11 items-center justify-center lg:hidden">
-              <span className="flex size-9 items-center justify-center rounded-full bg-marca-100 text-xs font-semibold text-marca-700">{iniciais(usuario.nome)}</span>
+              <span className="flex size-9 items-center justify-center rounded-full bg-marca-100 text-legenda font-semibold text-marca-700">{iniciais(usuario.nome)}</span>
             </Link>
           )}
 
@@ -81,14 +81,14 @@ export function PageHeader({ titulo, descricao, acoes, voltar }: { titulo: strin
           {/* PC: caminho pequeno em cima e o título na barra */}
           <div className="hidden min-w-0 flex-1 flex-col justify-center lg:flex">
             {secao && (
-              <p className="flex items-center gap-1 text-xs text-texto-suave">
+              <p className="flex items-center gap-1 text-legenda text-texto-suave">
                 <Link to={secao.para} className="font-medium hover:text-texto">
                   {secao.rotulo}
                 </Link>
                 <ChevronRight className="size-3" aria-hidden />
               </p>
             )}
-            <h1 className="truncate text-2xl leading-tight font-semibold">{titulo}</h1>
+            <h1 className="truncate text-titulo leading-tight font-semibold">{titulo}</h1>
           </div>
           {acoes && pc && <div className="hidden shrink-0 items-center gap-2 lg:flex">{acoes}</div>}
         </div>
@@ -96,20 +96,11 @@ export function PageHeader({ titulo, descricao, acoes, voltar }: { titulo: strin
 
       {/* Celular: título grande, que rola com a página */}
       <div ref={tituloGrande} className="pt-2 lg:hidden">
-        <h1 className="text-2xl leading-tight font-semibold">{titulo}</h1>
+        <h1 className="text-titulo leading-tight font-semibold">{titulo}</h1>
       </div>
-      {descricao && <p className="mt-1 text-sm text-texto-suave lg:-mt-2">{descricao}</p>}
+      {descricao && <p className="mt-1 text-apoio text-texto-suave lg:-mt-2">{descricao}</p>}
       {acoes && !pc && <div className="mt-3 flex flex-wrap gap-2 lg:hidden">{acoes}</div>}
       <div className="mb-4" />
     </>
-  )
-}
-
-export function EmptyState({ titulo, descricao }: { titulo: string; descricao?: string }) {
-  return (
-    <div className="mt-4 rounded-cartao border border-dashed border-borda p-8 text-center">
-      <p className="font-medium">{titulo}</p>
-      {descricao && <p className="mt-1 text-sm text-texto-suave">{descricao}</p>}
-    </div>
   )
 }

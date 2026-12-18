@@ -7,16 +7,16 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primario: 'bg-marca-600 text-white hover:bg-marca-700',
+        primario: 'bg-marca-600 text-sobre-cor hover:bg-marca-700',
         secundario: 'border border-borda bg-superficie text-texto hover:bg-marca-50',
         fantasma: 'text-texto hover:bg-marca-50',
-        perigo: 'bg-classe-muito-baixo text-white hover:opacity-90',
+        perigo: 'bg-classe-muito-baixo text-sobre-cor hover:opacity-90',
       },
       tamanho: {
         // Celular: alvo de toque de 44 px no mínimo (regra do UaiTreino). PC (lg): tamanhos compactos para mouse.
-        sm: 'h-11 px-3 text-sm lg:h-8',
-        md: 'h-11 px-4 text-sm lg:h-10',
-        lg: 'h-12 px-5 text-base',
+        sm: 'h-11 px-3 text-apoio lg:h-8',
+        md: 'h-11 px-4 text-apoio lg:h-10',
+        lg: 'h-12 px-5 text-corpo',
         icone: 'size-11 lg:size-10',
       },
     },

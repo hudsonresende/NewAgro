@@ -9,7 +9,8 @@ import { AConferir } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CamposParametros, ConverterEmProduto, parametrosIniciais } from '@/components/ParametrosRecomendacao'
-import { EmptyState, PageHeader } from '@/components/ui/page-header'
+import { EstadoVazio } from '@/components/ui/estado-vazio'
+import { PageHeader } from '@/components/ui/page-header'
 import { mudou, useAvisoAoSair } from '@/components/ui/voltar'
 import { repositorio } from '@/data/repositorio'
 import { useConsulta } from '@/data/useConsulta'
@@ -43,9 +44,9 @@ export function Recomendacao() {
     [ctx, analise, params, produtos, metodo],
   )
 
-  if (!ctx || !analise || !resultado || !metodo) return <EmptyState titulo="Carregando…" />
+  if (!ctx || !analise || !resultado || !metodo) return <EstadoVazio titulo="Carregando…" />
   const alvo = { empresaId: ctx.talhao.empresaId, tecnicoId: ctx.produtor.tecnicoId }
-  if (!pode('ver', 'recomendacao', alvo)) return <EmptyState titulo="Sem permissão para ver esta recomendação" />
+  if (!pode('ver', 'recomendacao', alvo)) return <EstadoVazio titulo="Sem permissão para ver esta recomendação" />
 
   async function gerarRelatorio() {
     const id = crypto.randomUUID()
@@ -93,7 +94,7 @@ export function Recomendacao() {
 
       {ctx.talhao.fase === 'esqueletada' && (
         <Card className="mb-4" role="note" aria-label="Talhão esqueletado">
-          <CardContent className="flex flex-wrap items-center gap-2 pt-4 text-sm">
+          <CardContent className="flex flex-wrap items-center gap-2 pt-4 text-apoio">
             <AConferir motivo="Pergunta 26 para o Salmo" />
             Talhão esqueletado nesta safra. O método ainda não diz como a dose muda: informe a produção esperada (pode ser zero) e confira com o Salmo.
           </CardContent>
@@ -106,7 +107,7 @@ export function Recomendacao() {
           <CardTitle>O que aplicar</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-max text-sm">
+          <table className="w-full min-w-max text-apoio">
             <thead className="text-left text-texto-suave">
               <tr>
                 <th className="py-1 pr-3 font-medium">Item</th>
@@ -134,7 +135,7 @@ export function Recomendacao() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-texto-suave">
+          <p className="mt-2 text-legenda text-texto-suave">
             {ctx.talhao.areaHa.toLocaleString('pt-BR')} ha · {resultado.plantasPorHa === null ? 'sem espaçamento (sem g/planta)' : `${resultado.plantasPorHa.toLocaleString('pt-BR')} plantas/ha`}
             {metodo.parcelamento ? (
               <>
@@ -198,16 +199,16 @@ export function CartaoItem({ item }: { item: ItemRecomendacao }) {
           {item.titulo}
           {item.aConferir && <AConferir motivo={item.observacao} />}
         </CardTitle>
-        <p className="text-sm">{item.resumo}</p>
+        <p className="text-apoio">{item.resumo}</p>
       </CardHeader>
       <CardContent>
-        <button className="flex items-center gap-1 text-sm font-medium text-marca-700" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+        <button className="flex items-center gap-1 text-apoio font-medium text-marca-700" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
           De onde sai esse número <ChevronDown className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`} />
         </button>
         {aberto && (
           <div className="mt-2 flex flex-col gap-2">
             <MemoriaCalculo passos={item.passos} />
-            {item.observacao && <p className="text-xs text-alerta">{item.observacao}</p>}
+            {item.observacao && <p className="text-legenda text-alerta">{item.observacao}</p>}
           </div>
         )}
       </CardContent>

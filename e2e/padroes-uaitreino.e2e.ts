@@ -137,3 +137,32 @@ test('PC: menu em grupos, recolhe para os ícones e lembra a escolha', async ({ 
   await menu.getByRole('button', { name: 'Abrir o menu' }).click()
   await expect.poll(async () => (await menu.boundingBox())!.width).toBeGreaterThan(200)
 })
+
+// ---- Pacote C: design system ----
+
+test('Produtores: tabela no PC (ordena pelo título), lista no celular', async ({ page }) => {
+  await page.goto('/produtores')
+  if (ehCelular(page)) {
+    const lista = page.getByRole('list', { name: 'Produtores' })
+    await expect(lista.getByRole('link')).toHaveCount(2)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    return
+  }
+  const tabela = page.getByRole('table', { name: 'Produtores' })
+  const linhaJoao = tabela.getByRole('row', { name: /João Exemplo/ })
+  // base de testes: João tem 1 fazenda com 2 talhões (t1 com análise da safra, t2 sem); Maria, 1 fazenda com 1 talhão sem análise
+  await expect(linhaJoao.getByRole('cell').nth(3)).toHaveText('2')
+  await expect(linhaJoao).toContainText('1 talhão sem análise')
+  await tabela.getByRole('button', { name: 'Talhões' }).click() // crescente: Maria (1) antes de João (2)
+  await expect(tabela.getByRole('row').nth(1)).toContainText('Maria Exemplo')
+  await tabela.getByRole('button', { name: 'Talhões' }).click() // decrescente
+  await expect(tabela.getByRole('row').nth(1)).toContainText('João Exemplo')
+  await linhaJoao.getByRole('link', { name: 'João Exemplo' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('João Exemplo')
+})
+
+test('lista vazia: ícone, frase e a ação que resolve', async ({ page }) => {
+  await page.goto('/produtores')
+  await page.getByLabel('Filtrar produtores').fill('ninguém com esse nome')
+  await expect(page.getByText('Nenhum produtor com esse filtro')).toBeVisible()
+})

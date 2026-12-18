@@ -33,7 +33,7 @@ export function Folha({ aberta, aoFechar, titulo, children }: { aberta: boolean;
       {aberta && (
         <div className="flex max-h-[85dvh] flex-col">
           <div className="flex items-center justify-between gap-2 border-b border-borda py-2 pr-2 pl-5">
-            <h2 className="text-base font-semibold">{titulo}</h2>
+            <h2 className="text-corpo font-semibold">{titulo}</h2>
             <button type="button" onClick={aoFechar} aria-label="Fechar" className="flex size-11 items-center justify-center rounded-lg text-texto-suave hover:bg-marca-50 lg:size-9">
               <X className="size-5" />
             </button>

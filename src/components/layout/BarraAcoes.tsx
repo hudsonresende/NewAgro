@@ -23,12 +23,12 @@ export function BarraAcoes({ children, info, aviso }: { children: ReactNode; inf
     <div data-barra-acoes className="border-t border-borda bg-superficie">
       <div className={cn('mx-auto w-full lg:px-4', largura)}>
         {aviso && (
-          <div role="status" className="px-4 pt-2 text-sm lg:hidden">
+          <div role="status" className="px-4 pt-2 text-apoio lg:hidden">
             {aviso}
           </div>
         )}
         <div className="flex items-center gap-3 px-4 py-3 [&>a]:flex-1 lg:[&>a]:flex-none [&>button]:flex-1 lg:[&>button]:flex-none">
-          <div className="hidden min-w-0 flex-1 text-sm text-texto-suave lg:block">{aviso ?? info}</div>
+          <div className="hidden min-w-0 flex-1 text-apoio text-texto-suave lg:block">{aviso ?? info}</div>
           {children}
         </div>
       </div>
